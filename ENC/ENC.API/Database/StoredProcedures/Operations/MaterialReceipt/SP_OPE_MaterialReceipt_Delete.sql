@@ -10,9 +10,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.MST_ConstructionSite WHERE SiteID = @SiteID AND CreatedByUserID = @UserID)
         THROW 50002, 'Invalid site or access denied.', 1;
     BEGIN TRY
-        DELETE FROM dbo.OPE_MaterialReceipt WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID AND ISNULL(IsApproved, 0) = 0;
+        DELETE FROM dbo.OPE_MaterialReceipt WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID;
         IF @@ROWCOUNT = 0
-            THROW 50014, 'Receipt not found, approved or access denied.', 1;
+            THROW 50014, 'Receipt not found or access denied.', 1;
         SELECT CAST(1 AS BIT) AS Success, 'Material receipt deleted successfully.' AS Message, @ReceiptID AS ReceiptID;
     END TRY
     BEGIN CATCH

@@ -11,6 +11,9 @@ namespace ENC.API.Interfaces.Repositories
         Task<MaterialReceipt?> SelectByIdAsync(int receiptId, int userId, CancellationToken cancellationToken = default);
         Task<IEnumerable<MaterialReceipt>> SelectAllAsync(int userId, int siteId, int pageNumber, CancellationToken cancellationToken = default);
         Task<IEnumerable<MaterialReceipt>> SearchAsync(int userId, int siteId, string searchText, int pageNumber, CancellationToken cancellationToken = default);
+        Task<StoredProcedureResult<SiteMaterialReceiptTotal>> GetSiteTotalAsync(int userId, int siteId, CancellationToken cancellationToken = default);
+        Task<SiteVendorTotalResult> GetSiteVendorTotalAsync(int userId, int siteId, int? materialId, string? searchText, DateOnly? startDate, DateOnly? endDate, int pageNumber, CancellationToken cancellationToken = default);
+        Task<StoredProcedureResult<VendorMaterialTotals>> GetVendorMaterialTotalsAsync(int userId, int siteId, int vendorId, DateOnly? startDate, DateOnly? endDate, int? materialId, CancellationToken cancellationToken = default);
     }
 
     public class MaterialReceiptInsertResult

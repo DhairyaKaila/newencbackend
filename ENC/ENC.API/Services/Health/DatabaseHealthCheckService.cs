@@ -61,6 +61,9 @@ namespace ENC.API.Services.Health
             "SP_OPE_MaterialReceipt_Delete",
             "SP_OPE_MaterialReceipt_SelectAll_WithLimit",
             "SP_OPE_MaterialReceipt_Search_WithLimit",
+            "SP_analysis_sitetotal",
+            "SP_analysis_sitevendortotal",
+            "SP_analysis_vendorwise",
             "SP_SEC_User_Insert",
             "SP_SEC_User_Login"
         };

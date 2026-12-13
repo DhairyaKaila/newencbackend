@@ -162,7 +162,7 @@ namespace ENC.API.Repositories.Operations
                 return new StoredProcedureResult<int>
                 {
                     Success = deletedId > 0,
-                    Message = deletedId > 0 ? "Material receipt deleted successfully." : "Receipt not found, approved or access denied.",
+                    Message = deletedId > 0 ? "Material receipt deleted successfully." : "Receipt not found or access denied.",
                     Data = deletedId
                 };
             }
@@ -361,6 +361,180 @@ namespace ENC.API.Repositories.Operations
             }
 
             return receipts;
+        }
+
+        public async Task<StoredProcedureResult<SiteMaterialReceiptTotal>> GetSiteTotalAsync(int userId, int siteId, CancellationToken cancellationToken = default)
+        {
+            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
+            var sqlConnection = (SqlConnection)connection;
+
+            using var command = new SqlCommand("dbo.SP_analysis_sitetotal", sqlConnection)
+            {
+                CommandType = CommandType.StoredProcedure,
+                CommandTimeout = 30
+            };
+
+            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
+            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
+
+            try
+            {
+                using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                if (await reader.ReadAsync(cancellationToken))
+                {
+                    return new StoredProcedureResult<SiteMaterialReceiptTotal>
+                    {
+                        Success = true,
+                        Message = "Site material receipt total retrieved successfully.",
+                        Data = new SiteMaterialReceiptTotal
+                        {
+                            SiteID = reader.GetInt32(reader.GetOrdinal("SiteID")),
+                            SiteName = reader.IsDBNull(reader.GetOrdinal("SiteName")) ? null : reader.GetString(reader.GetOrdinal("SiteName")),
+                            TotalReceipts = reader.GetInt32(reader.GetOrdinal("TotalReceipts")),
+                            ApprovedReceipts = reader.GetInt32(reader.GetOrdinal("ApprovedReceipts")),
+                            PendingReceipts = reader.GetInt32(reader.GetOrdinal("PendingReceipts")),
+                            TotalQuantity = reader.GetDecimal(reader.GetOrdinal("TotalQuantity")),
+                            TotalAmount = reader.GetDecimal(reader.GetOrdinal("TotalAmount"))
+                        }
+                    };
+                }
+
+                return new StoredProcedureResult<SiteMaterialReceiptTotal>
+                {
+                    Success = false,
+                    Message = "Site not found."
+                };
+            }
+            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50014)
+            {
+                return new StoredProcedureResult<SiteMaterialReceiptTotal>
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
+        }
+
+        public async Task<SiteVendorTotalResult> GetSiteVendorTotalAsync(int userId, int siteId, int? materialId, string? searchText, DateOnly? startDate, DateOnly? endDate, int pageNumber, CancellationToken cancellationToken = default)
+        {
+            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
+            var sqlConnection = (SqlConnection)connection;
+
+            using var command = new SqlCommand("dbo.SP_analysis_sitevendortotal", sqlConnection)
+            {
+                CommandType = CommandType.StoredProcedure,
+                CommandTimeout = 30
+            };
+
+            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
+            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
+            command.Parameters.Add(new SqlParameter("@MaterialID", SqlDbType.Int) { Value = (object?)materialId ?? DBNull.Value });
+            command.Parameters.Add(new SqlParameter("@SearchText", SqlDbType.NVarChar, 200) { Value = (object?)searchText ?? DBNull.Value });
+            command.Parameters.Add(new SqlParameter("@StartDate", SqlDbType.Date) { Value = (object?)startDate ?? DBNull.Value });
+            command.Parameters.Add(new SqlParameter("@EndDate", SqlDbType.Date) { Value = (object?)endDate ?? DBNull.Value });
+            command.Parameters.Add(new SqlParameter("@PageNumber", SqlDbType.Int) { Value = pageNumber });
+
+            try
+            {
+                var totals = new List<SiteVendorReceiptTotal>();
+                using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    totals.Add(new SiteVendorReceiptTotal
+                    {
+                        VendorID = reader.GetInt32(reader.GetOrdinal("VendorID")),
+                        VendorName = reader.IsDBNull(reader.GetOrdinal("VendorName")) ? null : reader.GetString(reader.GetOrdinal("VendorName")),
+                        ReceiptCount = reader.GetInt32(reader.GetOrdinal("ReceiptCount")),
+                        TotalAmount = reader.GetDecimal(reader.GetOrdinal("TotalAmount")),
+                        TotalCount = reader.GetInt32(reader.GetOrdinal("TotalCount"))
+                    });
+                }
+
+                decimal vendorTotalAmount = 0;
+                if (await reader.NextResultAsync(cancellationToken) && await reader.ReadAsync(cancellationToken))
+                {
+                    vendorTotalAmount = reader.GetDecimal(reader.GetOrdinal("VendorTotalAmount"));
+                }
+
+                return new SiteVendorTotalResult
+                {
+                    Success = true,
+                    Message = "Site vendor receipt totals retrieved successfully.",
+                    Data = totals,
+                    VendorTotalAmount = vendorTotalAmount
+                };
+            }
+            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50014)
+            {
+                return new SiteVendorTotalResult
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
+        }
+
+        public async Task<StoredProcedureResult<VendorMaterialTotals>> GetVendorMaterialTotalsAsync(int userId, int siteId, int vendorId, DateOnly? startDate, DateOnly? endDate, int? materialId, CancellationToken cancellationToken = default)
+        {
+            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
+            var sqlConnection = (SqlConnection)connection;
+
+            using var command = new SqlCommand("dbo.SP_analysis_vendorwise", sqlConnection)
+            {
+                CommandType = CommandType.StoredProcedure,
+                CommandTimeout = 30
+            };
+
+            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
+            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
+            command.Parameters.Add(new SqlParameter("@VendorID", SqlDbType.Int) { Value = vendorId });
+            command.Parameters.Add(new SqlParameter("@StartDate", SqlDbType.Date) { Value = (object?)startDate ?? DBNull.Value });
+            command.Parameters.Add(new SqlParameter("@EndDate", SqlDbType.Date) { Value = (object?)endDate ?? DBNull.Value });
+            command.Parameters.Add(new SqlParameter("@MaterialID", SqlDbType.Int) { Value = (object?)materialId ?? DBNull.Value });
+
+            try
+            {
+                using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+                var totals = new VendorMaterialTotals();
+                if (await reader.ReadAsync(cancellationToken))
+                {
+                    totals.VendorID = reader.GetInt32(reader.GetOrdinal("VendorID"));
+                    totals.VendorName = reader.IsDBNull(reader.GetOrdinal("VendorName")) ? null : reader.GetString(reader.GetOrdinal("VendorName"));
+                }
+
+                await reader.NextResultAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    totals.Items.Add(new VendorMaterialItem
+                    {
+                        MaterialID = reader.GetInt32(reader.GetOrdinal("MaterialID")),
+                        MaterialName = reader.IsDBNull(reader.GetOrdinal("MaterialName")) ? null : reader.GetString(reader.GetOrdinal("MaterialName")),
+                        UnitID = reader.GetInt32(reader.GetOrdinal("UnitID")),
+                        UnitName = reader.IsDBNull(reader.GetOrdinal("UnitName")) ? null : reader.GetString(reader.GetOrdinal("UnitName")),
+                        UnitSymbol = reader.IsDBNull(reader.GetOrdinal("UnitSymbol")) ? null : reader.GetString(reader.GetOrdinal("UnitSymbol")),
+                        ReceiptCount = reader.GetInt32(reader.GetOrdinal("ReceiptCount")),
+                        TotalQuantity = reader.GetDecimal(reader.GetOrdinal("TotalQuantity")),
+                        TotalAmount = reader.GetDecimal(reader.GetOrdinal("TotalAmount"))
+                    });
+                }
+
+                return new StoredProcedureResult<VendorMaterialTotals>
+                {
+                    Success = true,
+                    Message = "Vendor material totals retrieved successfully.",
+                    Data = totals
+                };
+            }
+            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50099)
+            {
+                return new StoredProcedureResult<VendorMaterialTotals>
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
         }
     }
 }

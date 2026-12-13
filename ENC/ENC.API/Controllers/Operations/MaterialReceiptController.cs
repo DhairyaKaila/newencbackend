@@ -194,5 +194,103 @@ namespace ENC.API.Controllers.Operations
             var result = await _service.SearchAsync(_currentUser.UserId.Value, siteId, searchText ?? string.Empty, pageNumber, cancellationToken);
             return Ok(result);
         }
+
+        /// <summary>
+        /// Get material receipt totals for a site (approved + pending).
+        /// </summary>
+        [HttpGet("analysis/sitetotal")]
+        [ProducesResponseType(typeof(ApiResponse<SiteMaterialReceiptTotalResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<SiteMaterialReceiptTotalResponse>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<SiteMaterialReceiptTotalResponse>), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiResponse<SiteMaterialReceiptTotalResponse>), StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetSiteTotal([FromQuery] int siteId, CancellationToken cancellationToken = default)
+        {
+            if (!_currentUser.IsAuthenticated || _currentUser.UserId == null)
+            {
+                return Unauthorized(new ApiResponse<SiteMaterialReceiptTotalResponse> { Success = false, Message = "Authentication required." });
+            }
+
+            if (siteId <= 0)
+            {
+                return BadRequest(new ApiResponse<SiteMaterialReceiptTotalResponse> { Success = false, Message = "Site ID is required." });
+            }
+
+            _logger.LogInformation("Get site material receipt total by UserID: {UserId}, SiteID: {SiteId}", _currentUser.UserId, siteId);
+
+            var result = await _service.GetSiteTotalAsync(_currentUser.UserId.Value, siteId, cancellationToken);
+
+            if (!result.Success)
+            {
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Get vendor-wise material receipt totals for a site (15 per page), optionally filtered by material and vendor name search.
+        /// </summary>
+        [HttpGet("analysis/sitevendortotal")]
+        [ProducesResponseType(typeof(ApiResponse<SiteVendorPagedResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<SiteVendorPagedResponse>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<SiteVendorPagedResponse>), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiResponse<SiteVendorPagedResponse>), StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetSiteVendorTotal([FromQuery] int siteId, [FromQuery] int? materialId, [FromQuery] string? searchText = "", [FromQuery] DateOnly? startDate = null, [FromQuery] DateOnly? endDate = null, [FromQuery] int pageNumber = 1, CancellationToken cancellationToken = default)
+        {
+            if (!_currentUser.IsAuthenticated || _currentUser.UserId == null)
+            {
+                return Unauthorized(new ApiResponse<SiteVendorPagedResponse> { Success = false, Message = "Authentication required." });
+            }
+
+            if (siteId <= 0)
+            {
+                return BadRequest(new ApiResponse<SiteVendorPagedResponse> { Success = false, Message = "Site ID is required." });
+            }
+
+            if (pageNumber < 1) pageNumber = 1;
+
+            _logger.LogInformation("Get site vendor receipt totals by UserID: {UserId}, SiteID: {SiteId}, MaterialID: {MaterialId}, SearchText: {SearchText}, StartDate: {StartDate}, EndDate: {EndDate}, Page: {PageNumber}", _currentUser.UserId, siteId, materialId, searchText, startDate, endDate, pageNumber);
+
+            var result = await _service.GetSiteVendorTotalAsync(_currentUser.UserId.Value, siteId, materialId, searchText, startDate, endDate, pageNumber, cancellationToken);
+
+            if (!result.Success)
+            {
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Get material-wise totals purchased from a vendor for a site.
+        /// </summary>
+        [HttpGet("analysis/vendor-materials")]
+        [ProducesResponseType(typeof(ApiResponse<VendorMaterialTotalsResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<VendorMaterialTotalsResponse>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<VendorMaterialTotalsResponse>), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiResponse<VendorMaterialTotalsResponse>), StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetVendorMaterialTotals([FromQuery] int siteId, [FromQuery] int vendorId, [FromQuery] DateOnly? startDate = null, [FromQuery] DateOnly? endDate = null, [FromQuery] int? materialId = null, CancellationToken cancellationToken = default)
+        {
+            if (!_currentUser.IsAuthenticated || _currentUser.UserId == null)
+            {
+                return Unauthorized(new ApiResponse<VendorMaterialTotalsResponse> { Success = false, Message = "Authentication required." });
+            }
+
+            if (siteId <= 0 || vendorId <= 0)
+            {
+                return BadRequest(new ApiResponse<VendorMaterialTotalsResponse> { Success = false, Message = "Site ID and Vendor ID are required." });
+            }
+
+            _logger.LogInformation("Get vendor material totals by UserID: {UserId}, SiteID: {SiteId}, VendorID: {VendorId}, StartDate: {StartDate}, EndDate: {EndDate}, MaterialID: {MaterialId}", _currentUser.UserId, siteId, vendorId, startDate, endDate, materialId);
+
+            var result = await _service.GetVendorMaterialTotalsAsync(_currentUser.UserId.Value, siteId, vendorId, startDate, endDate, materialId, cancellationToken);
+
+            if (!result.Success)
+            {
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
     }
 }

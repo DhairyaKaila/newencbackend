@@ -286,5 +286,114 @@ namespace ENC.API.Services.Operations
                 }
             };
         }
+
+        public async Task<ApiResponse<SiteMaterialReceiptTotalResponse>> GetSiteTotalAsync(int userId, int siteId, CancellationToken cancellationToken = default)
+        {
+            var result = await _repository.GetSiteTotalAsync(userId, siteId, cancellationToken);
+
+            if (!result.Success || result.Data == null)
+            {
+                return new ApiResponse<SiteMaterialReceiptTotalResponse>
+                {
+                    Success = false,
+                    Message = result.Message
+                };
+            }
+
+            return new ApiResponse<SiteMaterialReceiptTotalResponse>
+            {
+                Success = true,
+                Message = result.Message,
+                Data = new SiteMaterialReceiptTotalResponse
+                {
+                    SiteID = result.Data.SiteID,
+                    SiteName = result.Data.SiteName,
+                    TotalReceipts = result.Data.TotalReceipts,
+                    ApprovedReceipts = result.Data.ApprovedReceipts,
+                    PendingReceipts = result.Data.PendingReceipts,
+                    TotalQuantity = result.Data.TotalQuantity,
+                    TotalAmount = result.Data.TotalAmount
+                }
+            };
+        }
+
+        public async Task<ApiResponse<SiteVendorPagedResponse>> GetSiteVendorTotalAsync(int userId, int siteId, int? materialId, string? searchText, DateOnly? startDate, DateOnly? endDate, int pageNumber, CancellationToken cancellationToken = default)
+        {
+            var result = await _repository.GetSiteVendorTotalAsync(userId, siteId, materialId, searchText, startDate, endDate, pageNumber, cancellationToken);
+
+            if (!result.Success || result.Data == null)
+            {
+                return new ApiResponse<SiteVendorPagedResponse>
+                {
+                    Success = false,
+                    Message = result.Message
+                };
+            }
+
+            var totals = result.Data;
+            var totalRecords = totals.FirstOrDefault()?.TotalCount ?? 0;
+
+            return new ApiResponse<SiteVendorPagedResponse>
+            {
+                Success = true,
+                Message = result.Message,
+                Data = new SiteVendorPagedResponse
+                {
+                    Success = true,
+                    Message = result.Message,
+                    VendorTotalAmount = result.VendorTotalAmount,
+                    Data = totals.Select(v => new SiteVendorReceiptTotalResponse
+                    {
+                        VendorID = v.VendorID,
+                        VendorName = v.VendorName,
+                        ReceiptCount = v.ReceiptCount,
+                        TotalAmount = v.TotalAmount
+                    }).ToList(),
+                    Pagination = new PaginationMetadata
+                    {
+                        PageNumber = pageNumber,
+                        PageSize = 15,
+                        TotalRecords = totalRecords,
+                        TotalPages = (int)Math.Ceiling(totalRecords / 15.0)
+                    }
+                }
+            };
+        }
+
+        public async Task<ApiResponse<VendorMaterialTotalsResponse>> GetVendorMaterialTotalsAsync(int userId, int siteId, int vendorId, DateOnly? startDate, DateOnly? endDate, int? materialId, CancellationToken cancellationToken = default)
+        {
+            var result = await _repository.GetVendorMaterialTotalsAsync(userId, siteId, vendorId, startDate, endDate, materialId, cancellationToken);
+
+            if (!result.Success || result.Data == null)
+            {
+                return new ApiResponse<VendorMaterialTotalsResponse>
+                {
+                    Success = false,
+                    Message = result.Message
+                };
+            }
+
+            return new ApiResponse<VendorMaterialTotalsResponse>
+            {
+                Success = true,
+                Message = result.Message,
+                Data = new VendorMaterialTotalsResponse
+                {
+                    VendorID = result.Data.VendorID,
+                    VendorName = result.Data.VendorName,
+                    Data = result.Data.Items.Select(i => new VendorMaterialItemResponse
+                    {
+                        MaterialID = i.MaterialID,
+                        MaterialName = i.MaterialName,
+                        UnitID = i.UnitID,
+                        UnitName = i.UnitName,
+                        UnitSymbol = i.UnitSymbol,
+                        ReceiptCount = i.ReceiptCount,
+                        TotalQuantity = i.TotalQuantity,
+                        TotalAmount = i.TotalAmount
+                    }).ToList()
+                }
+            };
+        }
     }
 }
