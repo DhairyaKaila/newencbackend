@@ -1,0 +1,141 @@
+﻿-- Unit Stored Procedures | SQL Server 2022
+-- Select ENC in SSMS before execution.
+
+CREATE OR ALTER PROCEDURE dbo.SP_MST_Unit_Insert
+    @UserID INT,
+    @UnitName NVARCHAR(50),
+    @UnitSymbol NVARCHAR(10),
+    @IsActive BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
+        THROW 50001, 'Invalid or inactive user.', 1;
+
+    IF NULLIF(TRIM(@UnitName), '') IS NULL
+        THROW 50002, 'Unit name is required.', 1;
+    IF NULLIF(TRIM(@UnitSymbol), '') IS NULL
+        THROW 50003, 'Unit symbol is required.', 1;
+    IF @IsActive IS NULL
+        THROW 50004, 'Active status is required.', 1;
+
+    INSERT INTO dbo.MST_Unit
+        (UnitName, UnitSymbol, IsActive, CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate)
+    VALUES (TRIM(@UnitName), TRIM(@UnitSymbol), @IsActive, @UserID, @UserID, SYSDATETIME(), SYSDATETIME());
+
+    SELECT CAST(1 AS BIT) AS Success, 'Unit created successfully.' AS Message,
+           CAST(SCOPE_IDENTITY() AS INT) AS UnitID;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.SP_MST_Unit_Update
+    @UnitID INT,
+    @UserID INT,
+    @UnitName NVARCHAR(50),
+    @UnitSymbol NVARCHAR(10),
+    @IsActive BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
+        THROW 50001, 'Invalid or inactive user.', 1;
+
+    IF NULLIF(TRIM(@UnitName), '') IS NULL
+        THROW 50002, 'Unit name is required.', 1;
+    IF NULLIF(TRIM(@UnitSymbol), '') IS NULL
+        THROW 50003, 'Unit symbol is required.', 1;
+    IF @IsActive IS NULL
+        THROW 50004, 'Active status is required.', 1;
+
+    UPDATE dbo.MST_Unit
+    SET UnitName = TRIM(@UnitName), UnitSymbol = TRIM(@UnitSymbol),
+        IsActive = @IsActive, ModifiedByUserID = @UserID, ModifiedDate = SYSDATETIME()
+    WHERE UnitID = @UnitID AND CreatedByUserID = @UserID;
+    IF @@ROWCOUNT = 0
+        THROW 50005, 'Unit not found or access denied.', 1;
+    SELECT CAST(1 AS BIT) AS Success, 'Unit updated successfully.' AS Message, @UnitID AS UnitID;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.SP_MST_Unit_Delete
+    @UnitID INT,
+    @UserID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
+        THROW 50001, 'Invalid or inactive user.', 1;
+
+    BEGIN TRY
+        DELETE FROM dbo.MST_Unit WHERE UnitID = @UnitID AND CreatedByUserID = @UserID;
+        IF @@ROWCOUNT = 0
+            THROW 50005, 'Unit not found or access denied.', 1;
+        SELECT CAST(1 AS BIT) AS Success, 'Unit deleted successfully.' AS Message, @UnitID AS UnitID;
+    END TRY
+    BEGIN CATCH
+        IF ERROR_NUMBER() = 547
+            THROW 50006, 'Unit is already in use and cannot be deleted.', 1;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.SP_MST_Unit_SelectAll_WithLimit
+    @UserID INT,
+    @PageNumber INT = 1
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @PageNumber IS NULL OR @PageNumber < 1
+        SET @PageNumber = 1;
+    SELECT UnitID, UnitName, UnitSymbol, IsActive, CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate
+    FROM dbo.MST_Unit
+    WHERE CreatedByUserID = @UserID
+    ORDER BY CreatedDate DESC, UnitID DESC
+    OFFSET (CAST(@PageNumber AS BIGINT) - 1) * 5 ROWS
+    FETCH NEXT 5 ROWS ONLY;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.SP_MST_Unit_Search_WithLimit
+    @UserID INT,
+    @SearchText NVARCHAR(50),
+    @PageNumber INT = 1
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @PageNumber IS NULL OR @PageNumber < 1
+        SET @PageNumber = 1;
+    SET @SearchText = TRIM(ISNULL(@SearchText, ''));
+    SELECT UnitID, UnitName, UnitSymbol, IsActive, CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate
+    FROM dbo.MST_Unit
+    WHERE CreatedByUserID = @UserID
+      AND (@SearchText = '' OR CHARINDEX(@SearchText, UnitName) > 0)
+    ORDER BY CreatedDate DESC, UnitID DESC
+    OFFSET (CAST(@PageNumber AS BIGINT) - 1) * 5 ROWS
+    FETCH NEXT 5 ROWS ONLY;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.SP_MST_Unit_SelectList_WithLimit
+    @UserID INT,
+    @SearchText NVARCHAR(50) = NULL,
+    @PageNumber INT = 1
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @PageNumber IS NULL OR @PageNumber < 1
+        SET @PageNumber = 1;
+    SET @SearchText = TRIM(ISNULL(@SearchText, ''));
+    SELECT UnitID, UnitName, UnitSymbol
+    FROM dbo.MST_Unit
+    WHERE CreatedByUserID = @UserID
+      AND (@SearchText = '' OR CHARINDEX(@SearchText, UnitName) > 0)
+    ORDER BY CreatedDate DESC, UnitID DESC
+    OFFSET (CAST(@PageNumber AS BIGINT) - 1) * 5 ROWS
+    FETCH NEXT 5 ROWS ONLY;
+END;
+GO

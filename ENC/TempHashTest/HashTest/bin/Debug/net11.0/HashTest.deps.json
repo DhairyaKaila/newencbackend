@@ -1,0 +1,488 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v11.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v11.0": {
+      "HashTest/1.0.0": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Identity": "2.3.15"
+        },
+        "runtime": {
+          "HashTest.dll": {}
+        }
+      },
+      "Microsoft.AspNetCore.Authentication/2.3.13": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Authentication.Core": "2.3.12",
+          "Microsoft.AspNetCore.DataProtection": "2.3.12",
+          "Microsoft.AspNetCore.Http": "2.3.12",
+          "Microsoft.AspNetCore.Http.Extensions": "2.3.12",
+          "Microsoft.Extensions.WebEncoders": "8.0.11",
+          "System.Security.Cryptography.Xml": "8.0.5"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Authentication.dll": {
+            "assemblyVersion": "2.3.13.0",
+            "fileVersion": "2.3.13.26246",
+            "localPath": "Microsoft.AspNetCore.Authentication.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Authentication.Abstractions/2.3.11": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Http.Abstractions": "2.3.13"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Authentication.Abstractions.dll": {
+            "assemblyVersion": "2.3.11.0",
+            "fileVersion": "2.3.11.26141",
+            "localPath": "Microsoft.AspNetCore.Authentication.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Authentication.Cookies/2.3.14": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Authentication": "2.3.13",
+          "System.Security.Cryptography.Xml": "8.0.5"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Authentication.Cookies.dll": {
+            "assemblyVersion": "2.3.14.0",
+            "fileVersion": "2.3.14.26302",
+            "localPath": "Microsoft.AspNetCore.Authentication.Cookies.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Authentication.Core/2.3.12": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Authentication.Abstractions": "2.3.11",
+          "Microsoft.AspNetCore.Http": "2.3.12",
+          "Microsoft.AspNetCore.Http.Extensions": "2.3.12"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Authentication.Core.dll": {
+            "assemblyVersion": "2.3.12.0",
+            "fileVersion": "2.3.12.26216",
+            "localPath": "Microsoft.AspNetCore.Authentication.Core.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Cryptography.Internal/2.3.11": {
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Cryptography.Internal.dll": {
+            "assemblyVersion": "2.3.11.0",
+            "fileVersion": "2.3.11.26141",
+            "localPath": "Microsoft.AspNetCore.Cryptography.Internal.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Cryptography.KeyDerivation/2.3.0": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Cryptography.Internal": "2.3.11"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Cryptography.KeyDerivation.dll": {
+            "assemblyVersion": "2.3.0.0",
+            "fileVersion": "2.3.0.25014",
+            "localPath": "Microsoft.AspNetCore.Cryptography.KeyDerivation.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.DataProtection/2.3.12": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Cryptography.Internal": "2.3.11",
+          "Microsoft.AspNetCore.DataProtection.Abstractions": "2.3.11",
+          "Microsoft.AspNetCore.Hosting.Abstractions": "2.3.14",
+          "System.Security.Cryptography.Xml": "8.0.5"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.DataProtection.dll": {
+            "assemblyVersion": "2.3.12.0",
+            "fileVersion": "2.3.12.26216",
+            "localPath": "Microsoft.AspNetCore.DataProtection.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.DataProtection.Abstractions/2.3.11": {
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.DataProtection.Abstractions.dll": {
+            "assemblyVersion": "2.3.11.0",
+            "fileVersion": "2.3.11.26141",
+            "localPath": "Microsoft.AspNetCore.DataProtection.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Hosting.Abstractions/2.3.14": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Hosting.Server.Abstractions": "2.3.13",
+          "Microsoft.AspNetCore.Http.Abstractions": "2.3.13"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Hosting.Abstractions.dll": {
+            "assemblyVersion": "2.3.14.0",
+            "fileVersion": "2.3.14.26302",
+            "localPath": "Microsoft.AspNetCore.Hosting.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Hosting.Server.Abstractions/2.3.13": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Http.Features": "2.3.12"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Hosting.Server.Abstractions.dll": {
+            "assemblyVersion": "2.3.13.0",
+            "fileVersion": "2.3.13.26246",
+            "localPath": "Microsoft.AspNetCore.Hosting.Server.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Http/2.3.12": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Http.Abstractions": "2.3.13",
+          "Microsoft.AspNetCore.WebUtilities": "2.3.11",
+          "Microsoft.Extensions.ObjectPool": "8.0.11",
+          "Microsoft.Net.Http.Headers": "2.3.11"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Http.dll": {
+            "assemblyVersion": "2.3.12.0",
+            "fileVersion": "2.3.12.26216",
+            "localPath": "Microsoft.AspNetCore.Http.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Http.Abstractions/2.3.13": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Http.Features": "2.3.12"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Http.Abstractions.dll": {
+            "assemblyVersion": "2.3.13.0",
+            "fileVersion": "2.3.13.26246",
+            "localPath": "Microsoft.AspNetCore.Http.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Http.Extensions/2.3.12": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Http.Abstractions": "2.3.13",
+          "Microsoft.Net.Http.Headers": "2.3.11"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Http.Extensions.dll": {
+            "assemblyVersion": "2.3.12.0",
+            "fileVersion": "2.3.12.26216",
+            "localPath": "Microsoft.AspNetCore.Http.Extensions.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Http.Features/2.3.12": {
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Http.Features.dll": {
+            "assemblyVersion": "2.3.12.0",
+            "fileVersion": "2.3.12.26216",
+            "localPath": "Microsoft.AspNetCore.Http.Features.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Identity/2.3.15": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Authentication.Cookies": "2.3.14",
+          "Microsoft.AspNetCore.Cryptography.KeyDerivation": "2.3.0",
+          "Microsoft.AspNetCore.Hosting.Abstractions": "2.3.14",
+          "Microsoft.Extensions.Identity.Core": "2.3.14",
+          "System.Security.Cryptography.Xml": "8.0.5"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.Identity.dll": {
+            "assemblyVersion": "2.3.15.0",
+            "fileVersion": "2.3.15.26321",
+            "localPath": "Microsoft.AspNetCore.Identity.dll"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.WebUtilities/2.3.11": {
+        "dependencies": {
+          "Microsoft.Net.Http.Headers": "2.3.11"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.AspNetCore.WebUtilities.dll": {
+            "assemblyVersion": "2.3.11.0",
+            "fileVersion": "2.3.11.26141",
+            "localPath": "Microsoft.AspNetCore.WebUtilities.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection/8.0.1": {
+        "runtime": {
+          "lib/net8.0/Microsoft.Extensions.DependencyInjection.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.1024.46610",
+            "localPath": "Microsoft.Extensions.DependencyInjection.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.Identity.Core/2.3.14": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Cryptography.KeyDerivation": "2.3.0",
+          "Microsoft.Extensions.Logging": "8.0.1"
+        },
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.Extensions.Identity.Core.dll": {
+            "assemblyVersion": "2.3.14.0",
+            "fileVersion": "2.3.14.26302",
+            "localPath": "Microsoft.Extensions.Identity.Core.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.Logging/8.0.1": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection": "8.0.1"
+        },
+        "runtime": {
+          "lib/net8.0/Microsoft.Extensions.Logging.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.1024.46610",
+            "localPath": "Microsoft.Extensions.Logging.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.ObjectPool/8.0.11": {
+        "runtime": {
+          "lib/net8.0/Microsoft.Extensions.ObjectPool.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.1124.52116",
+            "localPath": "Microsoft.Extensions.ObjectPool.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.WebEncoders/8.0.11": {
+        "runtime": {
+          "lib/net8.0/Microsoft.Extensions.WebEncoders.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.1124.52116",
+            "localPath": "Microsoft.Extensions.WebEncoders.dll"
+          }
+        }
+      },
+      "Microsoft.Net.Http.Headers/2.3.11": {
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.Net.Http.Headers.dll": {
+            "assemblyVersion": "2.3.11.0",
+            "fileVersion": "2.3.11.26141",
+            "localPath": "Microsoft.Net.Http.Headers.dll"
+          }
+        }
+      },
+      "System.Security.Cryptography.Pkcs/8.0.2": {
+        "runtime": {
+          "lib/net8.0/System.Security.Cryptography.Pkcs.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.3226.50405",
+            "localPath": "System.Security.Cryptography.Pkcs.dll"
+          }
+        },
+        "runtimeTargets": {
+          "runtimes/win/lib/net8.0/System.Security.Cryptography.Pkcs.dll": {
+            "rid": "win",
+            "assetType": "runtime",
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.3226.50405",
+            "localPath": "runtimes/win/lib/net8.0/System.Security.Cryptography.Pkcs.dll"
+          }
+        }
+      },
+      "System.Security.Cryptography.Xml/8.0.5": {
+        "dependencies": {
+          "System.Security.Cryptography.Pkcs": "8.0.2"
+        },
+        "runtime": {
+          "lib/net8.0/System.Security.Cryptography.Xml.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.3226.50405",
+            "localPath": "System.Security.Cryptography.Xml.dll"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "HashTest/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Microsoft.AspNetCore.Authentication/2.3.13": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-C6H36ZwqATRq/9gRRJQULGMN+7AnI4Lpz9e7HbIzUtlXGcZF3LpYBCJPIK+UALSrobeQ5kEEKJXjvf4xXX8cGA==",
+      "path": "microsoft.aspnetcore.authentication/2.3.13",
+      "hashPath": "microsoft.aspnetcore.authentication.2.3.13.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Authentication.Abstractions/2.3.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-2Hklqme2cDAbWOK5+6hQhyvyENhgeNpWjM5/kkY26cHgldAUIIzIo795X/ja+Yt5N41KHv4k2FfFU24gGkeNEw==",
+      "path": "microsoft.aspnetcore.authentication.abstractions/2.3.11",
+      "hashPath": "microsoft.aspnetcore.authentication.abstractions.2.3.11.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Authentication.Cookies/2.3.14": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-H8bMfXjNe50UoB0OeRSMQLPynyPgvXa8NLX6SzvYO+uA+OaBj971mCrZi4yq/ThdebCnbHoBwm/mBdsAKNS3MA==",
+      "path": "microsoft.aspnetcore.authentication.cookies/2.3.14",
+      "hashPath": "microsoft.aspnetcore.authentication.cookies.2.3.14.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Authentication.Core/2.3.12": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-nRXTTD9ctza6MH1/wa6kZncvT6eiz4T5MZLOaE8SfKRTI+6mczfKgv4BHyJk/PECWNBiNx3Xz3M8kaG1nrjBNA==",
+      "path": "microsoft.aspnetcore.authentication.core/2.3.12",
+      "hashPath": "microsoft.aspnetcore.authentication.core.2.3.12.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Cryptography.Internal/2.3.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-KEVQ0SeDq4xIEO5leU7+Pi6UMOUXyVeorVDGK4iLWCyb+24jVZ6Xx68I+wXrBpeSTlqUjdyVPlMJtrCg0Phfbw==",
+      "path": "microsoft.aspnetcore.cryptography.internal/2.3.11",
+      "hashPath": "microsoft.aspnetcore.cryptography.internal.2.3.11.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Cryptography.KeyDerivation/2.3.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-S7pph0JuBkgNqtyiIdLtQ5icZxmpX502zxxvHuMtM5W7IR3CKl1r/Cup+i6+E6B7IF3BeZYF4O3RbcA108syig==",
+      "path": "microsoft.aspnetcore.cryptography.keyderivation/2.3.0",
+      "hashPath": "microsoft.aspnetcore.cryptography.keyderivation.2.3.0.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.DataProtection/2.3.12": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-AbL8lhkc4cznD9t3q3P7k4Lx9Ra+2SMRb9zat6BTsv0arl3AgjSLxbIhxEA2W2YPiCw/Q+Hn9ia4Tb0oQtJCSA==",
+      "path": "microsoft.aspnetcore.dataprotection/2.3.12",
+      "hashPath": "microsoft.aspnetcore.dataprotection.2.3.12.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.DataProtection.Abstractions/2.3.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Q4yYA9vc99m6DWB++3UxVdfE6GDIaMdaqtrbZMh/+xVs/fxmWDKa+IfDdLp7wINB5peFDWQIw12zf8UsHuU64Q==",
+      "path": "microsoft.aspnetcore.dataprotection.abstractions/2.3.11",
+      "hashPath": "microsoft.aspnetcore.dataprotection.abstractions.2.3.11.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Hosting.Abstractions/2.3.14": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-o/Eil3S1xPFc8Mfx9ko4Al6OKOOLy/oXJZzpfUN78DK6Lo4UCyJX5mL2Mom440ZjVDG6c2qVHAzJYUYQ/QrCXw==",
+      "path": "microsoft.aspnetcore.hosting.abstractions/2.3.14",
+      "hashPath": "microsoft.aspnetcore.hosting.abstractions.2.3.14.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Hosting.Server.Abstractions/2.3.13": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-B3YM+aqsw49WgLqgX7Tf7ELSBFduHjP7JIyrAFd0fpbjMqoa7o0b762ffRGdR5/b5xaR54pQ2qTYzLL9bzZLSg==",
+      "path": "microsoft.aspnetcore.hosting.server.abstractions/2.3.13",
+      "hashPath": "microsoft.aspnetcore.hosting.server.abstractions.2.3.13.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Http/2.3.12": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-unx5UyJrHAsIu/NZLGXdnwbdqLnAdN//YjdBTeOO08KM7for4pOULwSeSkisxSaLdIn8m9Y3HJWGLEM+Ys5NgA==",
+      "path": "microsoft.aspnetcore.http/2.3.12",
+      "hashPath": "microsoft.aspnetcore.http.2.3.12.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Http.Abstractions/2.3.13": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-V40/i3RzwjOpC7aUXkWYac45lD5o/HH/BF6KDgWpto/YWGHW9oHd4OSYg+WkaZxZYXxF4t2fRUWA4KyyABxw8g==",
+      "path": "microsoft.aspnetcore.http.abstractions/2.3.13",
+      "hashPath": "microsoft.aspnetcore.http.abstractions.2.3.13.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Http.Extensions/2.3.12": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-qMK/Q25fj2R97RNNnbK2WmQTBN6wAa1t0sWSyOb3XA8JYkZTGxWjoVJ3P7ntdmEdV8EVfTrV1DCQl390GAOeXg==",
+      "path": "microsoft.aspnetcore.http.extensions/2.3.12",
+      "hashPath": "microsoft.aspnetcore.http.extensions.2.3.12.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Http.Features/2.3.12": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Lq3xByu3oBaIPJrKhL8NIRTwQO177NhztvBG6FBoajnxeDIZn2N5vzfDjcp7eQcyPbWPm9G1yMEi9ah+yMR7kw==",
+      "path": "microsoft.aspnetcore.http.features/2.3.12",
+      "hashPath": "microsoft.aspnetcore.http.features.2.3.12.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.Identity/2.3.15": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-QIox/mHfGxcRzqklUpmrkKlTT3Rt6Wx1zP0tbyWldg7vWqKYf400iLnXooxvltdhNuK4Yeaj1MVh09tkjj8Feg==",
+      "path": "microsoft.aspnetcore.identity/2.3.15",
+      "hashPath": "microsoft.aspnetcore.identity.2.3.15.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.WebUtilities/2.3.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-bHEBMxxyfMjHgXYOUv51fpOn173axzmYw51rW6AyQhnbhZr7wIwHVkidPgKmGweDH1/sp5esnkcxhP+EI/pZkw==",
+      "path": "microsoft.aspnetcore.webutilities/2.3.11",
+      "hashPath": "microsoft.aspnetcore.webutilities.2.3.11.nupkg.sha512"
+    },
+    "Microsoft.Extensions.DependencyInjection/8.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-BmANAnR5Xd4Oqw7yQ75xOAYODybZQRzdeNucg7kS5wWKd2PNnMdYtJ2Vciy0QLylRmv42DGl5+AFL9izA6F1Rw==",
+      "path": "microsoft.extensions.dependencyinjection/8.0.1",
+      "hashPath": "microsoft.extensions.dependencyinjection.8.0.1.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Identity.Core/2.3.14": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-TcgKs43vMSRy3kMvLlqTbTsOjNOcj+g/g+IjcFV2JLoTVL9fgz/XMIprbynV8FJb5zAwgAMDoULQwGZ+KDzouA==",
+      "path": "microsoft.extensions.identity.core/2.3.14",
+      "hashPath": "microsoft.extensions.identity.core.2.3.14.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Logging/8.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-4x+pzsQEbqxhNf1QYRr5TDkLP9UsLT3A6MdRKDDEgrW7h1ljiEPgTNhKYUhNCCAaVpQECVQ+onA91PTPnIp6Lw==",
+      "path": "microsoft.extensions.logging/8.0.1",
+      "hashPath": "microsoft.extensions.logging.8.0.1.nupkg.sha512"
+    },
+    "Microsoft.Extensions.ObjectPool/8.0.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-6ApKcHNJigXBfZa6XlDQ8feJpq7SG1ogZXg6M4FiNzgd6irs3LUAzo0Pfn4F2ZI9liGnH1XIBR/OtSbZmJAV5w==",
+      "path": "microsoft.extensions.objectpool/8.0.11",
+      "hashPath": "microsoft.extensions.objectpool.8.0.11.nupkg.sha512"
+    },
+    "Microsoft.Extensions.WebEncoders/8.0.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-EwF+KaQzTa/MoIm8gciABL6xeeiGKowqyam+lPYWukTppwch1P3QeL8CpgtLs8kIWuEowpAAUrVfP1kyZsZgqg==",
+      "path": "microsoft.extensions.webencoders/8.0.11",
+      "hashPath": "microsoft.extensions.webencoders.8.0.11.nupkg.sha512"
+    },
+    "Microsoft.Net.Http.Headers/2.3.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-rs0fiTFlQEYqylnwdleaNeBYzfG1nfoDMZdLTsALU5hT0cmPrDgmR+lsmPsI0jqJAVEqqd/EgJr7i6MM4H4ExA==",
+      "path": "microsoft.net.http.headers/2.3.11",
+      "hashPath": "microsoft.net.http.headers.2.3.11.nupkg.sha512"
+    },
+    "System.Security.Cryptography.Pkcs/8.0.2": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-VWACYq0JGxi9sw3TonSSV4B2MfhYk5nhgOtp9wbrt5NFOtUetFqHkMZylcCwPX+117cBJH5EnIzIy6X4OKn/kA==",
+      "path": "system.security.cryptography.pkcs/8.0.2",
+      "hashPath": "system.security.cryptography.pkcs.8.0.2.nupkg.sha512"
+    },
+    "System.Security.Cryptography.Xml/8.0.5": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-vu85aidUbxTh39CXdo/4mgtDlBNQ0h6k7oq5RIBwV2V2QYbRvtY6XlV3ikwYIyLX/LyaOraVvoCVVYnjFbV4/w==",
+      "path": "system.security.cryptography.xml/8.0.5",
+      "hashPath": "system.security.cryptography.xml.8.0.5.nupkg.sha512"
+    }
+  }
+}

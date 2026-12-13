@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "dgSpecHash": "/woeu9api/g=",
+  "success": true,
+  "projectFilePath": "D:\\Projects\\ENC\\TempHashTest\\HashTest\\HashTest.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.authentication\\2.3.13\\microsoft.aspnetcore.authentication.2.3.13.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.authentication.abstractions\\2.3.11\\microsoft.aspnetcore.authentication.abstractions.2.3.11.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.authentication.cookies\\2.3.14\\microsoft.aspnetcore.authentication.cookies.2.3.14.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.authentication.core\\2.3.12\\microsoft.aspnetcore.authentication.core.2.3.12.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.cryptography.internal\\2.3.11\\microsoft.aspnetcore.cryptography.internal.2.3.11.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.cryptography.keyderivation\\2.3.0\\microsoft.aspnetcore.cryptography.keyderivation.2.3.0.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.dataprotection\\2.3.12\\microsoft.aspnetcore.dataprotection.2.3.12.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.dataprotection.abstractions\\2.3.11\\microsoft.aspnetcore.dataprotection.abstractions.2.3.11.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.hosting.abstractions\\2.3.14\\microsoft.aspnetcore.hosting.abstractions.2.3.14.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.hosting.server.abstractions\\2.3.13\\microsoft.aspnetcore.hosting.server.abstractions.2.3.13.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.http\\2.3.12\\microsoft.aspnetcore.http.2.3.12.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.http.abstractions\\2.3.13\\microsoft.aspnetcore.http.abstractions.2.3.13.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.http.extensions\\2.3.12\\microsoft.aspnetcore.http.extensions.2.3.12.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.http.features\\2.3.12\\microsoft.aspnetcore.http.features.2.3.12.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.identity\\2.3.15\\microsoft.aspnetcore.identity.2.3.15.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.aspnetcore.webutilities\\2.3.11\\microsoft.aspnetcore.webutilities.2.3.11.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.extensions.dependencyinjection\\8.0.1\\microsoft.extensions.dependencyinjection.8.0.1.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.extensions.identity.core\\2.3.14\\microsoft.extensions.identity.core.2.3.14.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.extensions.logging\\8.0.1\\microsoft.extensions.logging.8.0.1.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.extensions.objectpool\\8.0.11\\microsoft.extensions.objectpool.8.0.11.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.extensions.webencoders\\8.0.11\\microsoft.extensions.webencoders.8.0.11.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\microsoft.net.http.headers\\2.3.11\\microsoft.net.http.headers.2.3.11.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\system.security.cryptography.pkcs\\8.0.2\\system.security.cryptography.pkcs.8.0.2.nupkg.sha512",
+    "C:\\Users\\BAPS\\.nuget\\packages\\system.security.cryptography.xml\\8.0.5\\system.security.cryptography.xml.8.0.5.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "Package 'Microsoft.AspNetCore.WebUtilities' 2.3.11 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-6527-9fp8-r4x6",
+      "projectPath": "D:\\Projects\\ENC\\TempHashTest\\HashTest\\HashTest.csproj",
+      "warningLevel": 1,
+      "filePath": "D:\\Projects\\ENC\\TempHashTest\\HashTest\\HashTest.csproj",
+      "libraryId": "Microsoft.AspNetCore.WebUtilities",
+      "targetGraphs": [
+        "net11.0"
+      ]
+    }
+  ]
+}
