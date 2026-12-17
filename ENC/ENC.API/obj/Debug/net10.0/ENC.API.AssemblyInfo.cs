@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ENC.API")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0cdf9b231bf49676e928e32744a05990de4fe91c")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1de679ca36e2e9e4decff4fe60c721a15a6b157f")]
 [assembly: System.Reflection.AssemblyProductAttribute("ENC.API")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ENC.API")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

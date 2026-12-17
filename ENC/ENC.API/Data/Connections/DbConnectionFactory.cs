@@ -11,39 +11,50 @@ namespace ENC.API.Data.Connections
         private readonly string _connectionString;
         private readonly ILogger<DbConnectionFactory> _logger;
 
-        public DbConnectionFactory(IConfiguration configuration, ILogger<DbConnectionFactory> logger)
+        public DbConnectionFactory(
+            IConfiguration configuration,
+            ILogger<DbConnectionFactory> logger)
         {
-            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-            
-            _connectionString = configuration.GetConnectionString("DefaultConnection") 
-                ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found in configuration.");
-            
-            _logger.LogDebug("Database connection factory initialized.");
+            _logger = logger
+                ?? throw new ArgumentNullException(nameof(logger));
+
+            _connectionString = configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException(
+                    "Connection string 'DefaultConnection' not found in configuration.");
+
+            _logger.LogDebug("SQL Server connection factory initialized.");
         }
 
-        public async Task<IDbConnection> CreateConnectionAsync(CancellationToken cancellationToken = default)
+        public async Task<IDbConnection> CreateConnectionAsync(
+            CancellationToken cancellationToken = default)
         {
             var connection = new SqlConnection(_connectionString);
-            
+
             try
             {
                 await connection.OpenAsync(cancellationToken);
-                _logger.LogDebug("Database connection opened successfully.");
+
+                _logger.LogDebug("SQL Server connection opened successfully.");
+
                 return connection;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to open database connection.");
+                _logger.LogError(ex, "Failed to open SQL Server connection.");
+
                 await connection.DisposeAsync();
+
                 throw;
             }
         }
 
         public string GetConnectionString()
         {
-            // Return a sanitized connection string (without sensitive data) for logging/debugging
+            // Return connection details without sensitive data
             var builder = new SqlConnectionStringBuilder(_connectionString);
-            return $"Server={builder.DataSource};Database={builder.InitialCatalog};Trusted_Connection={builder.IntegratedSecurity};Encrypt={builder.Encrypt};TrustServerCertificate={builder.TrustServerCertificate}";
+
+            return $"Server={builder.DataSource};" +
+                   $"Database={builder.InitialCatalog};";
         }
     }
 }

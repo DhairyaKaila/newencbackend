@@ -178,4 +178,3 @@ D:\Temp\enc-api-test\ENC.API.dll
 D:\Temp\enc-api-test\ENC.API.pdb
 D:\Temp\enc-api-test\Database\StoredProcedures\Analysis\SP_analysis_vendorwise.sql
 D:\Projects\ENC\ENC.API\bin\Debug\net10.0\Database\StoredProcedures\Analysis\SP_analysis_vendorwise.sql
-D:\Projects\ENC\ENC.API\bin\Debug\net10.0\MySqlConnector.dll
