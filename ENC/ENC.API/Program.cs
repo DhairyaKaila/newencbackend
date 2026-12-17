@@ -56,7 +56,20 @@ builder.Services.AddSwaggerGen(c =>
 var app = builder.Build();
 
 // Initialize database on startup
-await app.InitializeDatabaseAsync();
+// await app.InitializeDatabaseAsync();
+
+// MySQL connectivity check
+try
+{
+    var mysqlCs = app.Configuration.GetConnectionString("MySqlConnection");
+    using var mysqlConn = new MySqlConnector.MySqlConnection(mysqlCs);
+    await mysqlConn.OpenAsync();
+    Console.WriteLine("CONNECTED SUCCESSFULLY");
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"MySQL connection failed: {ex.Message}");
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

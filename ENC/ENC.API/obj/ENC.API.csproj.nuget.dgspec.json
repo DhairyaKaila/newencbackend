@@ -72,6 +72,10 @@
               "target": "Package",
               "version": "[1.6.20, )"
             },
+            "MySqlConnector": {
+              "target": "Package",
+              "version": "[2.6.2, )"
+            },
             "Swashbuckle.AspNetCore": {
               "target": "Package",
               "version": "[6.5.0, )"
