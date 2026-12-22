@@ -19,7 +19,6 @@ namespace ENC.API.DTOs.Common
     public class MaterialReceiptStoredProcedureResult : StoredProcedureResult
     {
         public int ReceiptID { get; set; }
-        public string ReceiptNumber { get; set; } = string.Empty;
         public decimal Amount { get; set; }
     }
 }

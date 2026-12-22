@@ -6,7 +6,7 @@ BEGIN
     SET NOCOUNT ON;
     IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1 AND Role = N'Admin')
         THROW 50001, 'Invalid or inactive admin.', 1;
-    SELECT R.ReceiptID, R.ReceiptNumber, R.ReceiptDate, R.SiteID, S.SiteName,
+    SELECT R.ReceiptID, R.SiteID, S.SiteName,
            R.VendorID, V.VendorName, R.MaterialID, M.MaterialName, R.Quantity,
            R.UnitID, U.UnitName, U.UnitSymbol, R.Rate, R.GST, R.Amount,
            R.InvoiceNumber, R.InvoiceDate,

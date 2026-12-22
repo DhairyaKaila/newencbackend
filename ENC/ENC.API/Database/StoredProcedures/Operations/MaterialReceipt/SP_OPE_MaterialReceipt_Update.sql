@@ -1,8 +1,6 @@
 CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_Update
     @ReceiptID INT,
     @UserID INT,
-    @ReceiptNumber NVARCHAR(50),
-    @ReceiptDate DATE,
     @SiteID INT,
     @VendorID INT,
     @MaterialID INT,
@@ -47,17 +45,8 @@ BEGIN
         THROW 50012, 'Challan number is required.', 1;
     IF @ChallanDate IS NULL
         THROW 50013, 'Challan date is required.', 1;
-    SET @ReceiptNumber = NULLIF(TRIM(@ReceiptNumber), '');
-    IF @ReceiptNumber IS NULL
-        THROW 50017, 'Receipt number is required.', 1;
-    IF EXISTS (SELECT 1 FROM dbo.OPE_MaterialReceipt WHERE ReceiptNumber = @ReceiptNumber AND ReceiptID <> @ReceiptID)
-        THROW 50016, 'Receipt number already exists.', 1;
-    IF @ReceiptDate IS NULL
-        THROW 50018, 'Receipt date is required.', 1;
     UPDATE dbo.OPE_MaterialReceipt
-    SET ReceiptNumber = @ReceiptNumber,
-        ReceiptDate = @ReceiptDate,
-        VendorID = @VendorID,
+    SET VendorID = @VendorID,
         MaterialID = @MaterialID,
         Quantity = @Quantity,
         UnitID = @UnitID,
@@ -75,6 +64,6 @@ BEGIN
     WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID;
     IF @@ROWCOUNT = 0
         THROW 50014, 'Receipt not found, approved or access denied.', 1;
-    SELECT CAST(1 AS BIT) AS Success, 'Material receipt updated successfully.' AS Message, ReceiptID, ReceiptNumber, Amount
+    SELECT CAST(1 AS BIT) AS Success, 'Material receipt updated successfully.' AS Message, ReceiptID, Amount
     FROM dbo.OPE_MaterialReceipt WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID;
 END;

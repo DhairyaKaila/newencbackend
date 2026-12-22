@@ -1,5 +1,3 @@
-1. SP_SEC_User_Insert (Sign Up) ==================================================================
-
 CREATE OR ALTER PROCEDURE dbo.SP_SEC_User_Insert
     @Username NVARCHAR(50),
     @PasswordHash NVARCHAR(255),
@@ -64,10 +62,9 @@ BEGIN
         'User registered successfully.' AS Message,
         CAST(SCOPE_IDENTITY() AS INT) AS UserID;
 END;
+
 GO
 
-
-2. SP_SEC_User_Login (Sign In)==================================================================
 CREATE OR ALTER PROCEDURE dbo.SP_SEC_User_Login
     @LoginIdentifier NVARCHAR(100)
 AS
@@ -82,7 +79,8 @@ BEGIN
         Email,
         Mobile,
         Role,
-        IsActive
+        IsActive,
+        CreatedDate
     FROM dbo.SEC_User
     WHERE
         (
@@ -92,6 +90,5 @@ BEGIN
         )
         AND IsActive = 1;
 END;
+
 GO
-
-

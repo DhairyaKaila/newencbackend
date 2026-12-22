@@ -1,9 +1,7 @@
 -- Material Receipt: SQL Server 2022
 -- Select ENC in SSMS before executing. Admin is the existing role used for Super Admin.
--- Existing rows may have NULL ReceivedByPerson; new writes require a name.
-IF COL_LENGTH('dbo.OPE_MaterialReceipt', 'ReceivedByPerson') IS NULL
-    ALTER TABLE dbo.OPE_MaterialReceipt ADD ReceivedByPerson NVARCHAR(100) NULL;
-GO
+-- ReceiptNumber and ReceiptDate columns have been removed (Migration 004).
+
 
 CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_Insert
     @UserID INT,
@@ -14,6 +12,8 @@ CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_Insert
     @UnitID INT,
     @Rate DECIMAL(18,2),
     @GST DECIMAL(18,2),
+    @InvoiceNumber NVARCHAR(50) = NULL,
+    @InvoiceDate DATE = NULL,
     @VehicleNumber NVARCHAR(20),
     @ReceivedByPerson NVARCHAR(100),
     @ChallanNumber NVARCHAR(50),
@@ -49,14 +49,14 @@ BEGIN
         THROW 50012, 'Challan number is required.', 1;
     IF @ChallanDate IS NULL
         THROW 50013, 'Challan date is required.', 1;
-    DECLARE @ReceiptNumber NVARCHAR(50) = CONCAT('MR-', REPLACE(CONVERT(NVARCHAR(36), NEWID()), '-', ''));
     INSERT INTO dbo.OPE_MaterialReceipt
-    (ReceiptNumber, ReceiptDate, SiteID, VendorID, MaterialID, Quantity, UnitID, Rate, GST, VehicleNumber, ReceivedByPerson, ChallanNumber, ChallanDate, ChallanPhoto, Remarks, IsApproved, CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate)
-    VALUES (@ReceiptNumber, CAST(GETDATE() AS DATE), @SiteID, @VendorID, @MaterialID, @Quantity, @UnitID, @Rate, @GST, TRIM(@VehicleNumber), TRIM(@ReceivedByPerson), TRIM(@ChallanNumber), @ChallanDate, NULLIF(TRIM(@ChallanPhoto), ''), NULLIF(TRIM(@Remarks), ''), 0, @UserID, @UserID, SYSDATETIME(), SYSDATETIME());
+    (SiteID, VendorID, MaterialID, Quantity, UnitID, Rate, GST, InvoiceNumber, InvoiceDate, VehicleNumber, ReceivedByPerson, ChallanNumber, ChallanDate, ChallanPhoto, Remarks, IsApproved, CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate)
+    VALUES (@SiteID, @VendorID, @MaterialID, @Quantity, @UnitID, @Rate, @GST, NULLIF(TRIM(@InvoiceNumber), ''), @InvoiceDate, TRIM(@VehicleNumber), TRIM(@ReceivedByPerson), TRIM(@ChallanNumber), @ChallanDate, NULLIF(TRIM(@ChallanPhoto), ''), NULLIF(TRIM(@Remarks), ''), 1, @UserID, @UserID, SYSDATETIME(), SYSDATETIME());
     DECLARE @ReceiptID INT = CAST(SCOPE_IDENTITY() AS INT);
-    SELECT CAST(1 AS BIT) AS Success, 'Material receipt created successfully.' AS Message, ReceiptID, ReceiptNumber, Amount
+    SELECT CAST(1 AS BIT) AS Success, 'Material receipt created successfully.' AS Message, ReceiptID, Amount
     FROM dbo.OPE_MaterialReceipt WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID;
 END;
+
 GO
 
 CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_Update
@@ -69,6 +69,8 @@ CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_Update
     @UnitID INT,
     @Rate DECIMAL(18,2),
     @GST DECIMAL(18,2),
+    @InvoiceNumber NVARCHAR(50) = NULL,
+    @InvoiceDate DATE = NULL,
     @VehicleNumber NVARCHAR(20),
     @ReceivedByPerson NVARCHAR(100),
     @ChallanNumber NVARCHAR(50),
@@ -111,6 +113,8 @@ BEGIN
         UnitID = @UnitID,
         Rate = @Rate,
         GST = @GST,
+        InvoiceNumber = NULLIF(TRIM(@InvoiceNumber), ''),
+        InvoiceDate = @InvoiceDate,
         VehicleNumber = TRIM(@VehicleNumber),
         ReceivedByPerson = TRIM(@ReceivedByPerson),
         ChallanNumber = TRIM(@ChallanNumber),
@@ -118,12 +122,13 @@ BEGIN
         ChallanPhoto = NULLIF(TRIM(@ChallanPhoto), ''),
         Remarks = NULLIF(TRIM(@Remarks), ''),
         ModifiedByUserID = @UserID, ModifiedDate = SYSDATETIME()
-    WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID AND ISNULL(IsApproved, 0) = 0;
+    WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID;
     IF @@ROWCOUNT = 0
         THROW 50014, 'Receipt not found, approved or access denied.', 1;
-    SELECT CAST(1 AS BIT) AS Success, 'Material receipt updated successfully.' AS Message, ReceiptID, ReceiptNumber, Amount
+    SELECT CAST(1 AS BIT) AS Success, 'Material receipt updated successfully.' AS Message, ReceiptID, Amount
     FROM dbo.OPE_MaterialReceipt WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID;
 END;
+
 GO
 
 CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_Delete
@@ -138,9 +143,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.MST_ConstructionSite WHERE SiteID = @SiteID AND CreatedByUserID = @UserID)
         THROW 50002, 'Invalid site or access denied.', 1;
     BEGIN TRY
-        DELETE FROM dbo.OPE_MaterialReceipt WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID AND ISNULL(IsApproved, 0) = 0;
+        DELETE FROM dbo.OPE_MaterialReceipt WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID;
         IF @@ROWCOUNT = 0
-            THROW 50014, 'Receipt not found, approved or access denied.', 1;
+            THROW 50014, 'Receipt not found or access denied.', 1;
         SELECT CAST(1 AS BIT) AS Success, 'Material receipt deleted successfully.' AS Message, @ReceiptID AS ReceiptID;
     END TRY
     BEGIN CATCH
@@ -149,6 +154,7 @@ BEGIN
         THROW;
     END CATCH;
 END;
+
 GO
 
 CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_SelectAll_WithLimit
@@ -163,12 +169,14 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.MST_ConstructionSite WHERE SiteID = @SiteID AND CreatedByUserID = @UserID)
         THROW 50002, 'Invalid site or access denied.', 1;
     IF @PageNumber IS NULL OR @PageNumber < 1 SET @PageNumber = 1;
-    SELECT R.ReceiptID, R.ReceiptNumber, R.ReceiptDate, R.SiteID, S.SiteName,
+    SELECT R.ReceiptID, R.SiteID, S.SiteName,
            R.VendorID, V.VendorName, R.MaterialID, M.MaterialName, R.Quantity,
            R.UnitID, U.UnitName, U.UnitSymbol, R.Rate, R.GST, R.Amount,
            R.VehicleNumber, R.ReceivedByPerson, R.ChallanNumber, R.ChallanDate,
-           R.ChallanPhoto, R.Remarks, R.IsApproved, R.CreatedByUserID,
-           R.ModifiedByUserID, R.CreatedDate, R.ModifiedDate
+           R.ChallanPhoto, R.Remarks, R.IsApproved, R.ApprovedByUserID,
+           R.ApprovedDate, R.InvoiceNumber, R.InvoiceDate, R.CreatedByUserID,
+           R.ModifiedByUserID, R.CreatedDate, R.ModifiedDate,
+           COUNT(*) OVER() AS TotalCount
     FROM dbo.OPE_MaterialReceipt R
     INNER JOIN dbo.MST_ConstructionSite S ON R.SiteID = S.SiteID
     INNER JOIN dbo.MST_Vendor V ON R.VendorID = V.VendorID
@@ -178,6 +186,7 @@ BEGIN
     ORDER BY R.CreatedDate DESC, R.ReceiptID DESC
     OFFSET (CAST(@PageNumber AS BIGINT) - 1) * 5 ROWS FETCH NEXT 5 ROWS ONLY;
 END;
+
 GO
 
 CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_Search_WithLimit
@@ -194,12 +203,14 @@ BEGIN
         THROW 50002, 'Invalid site or access denied.', 1;
     IF @PageNumber IS NULL OR @PageNumber < 1 SET @PageNumber = 1;
     SET @SearchText = TRIM(ISNULL(@SearchText, ''));
-    SELECT R.ReceiptID, R.ReceiptNumber, R.ReceiptDate, R.SiteID, S.SiteName,
+    SELECT R.ReceiptID, R.SiteID, S.SiteName,
            R.VendorID, V.VendorName, R.MaterialID, M.MaterialName, R.Quantity,
            R.UnitID, U.UnitName, U.UnitSymbol, R.Rate, R.GST, R.Amount,
            R.VehicleNumber, R.ReceivedByPerson, R.ChallanNumber, R.ChallanDate,
-           R.ChallanPhoto, R.Remarks, R.IsApproved, R.CreatedByUserID,
-           R.ModifiedByUserID, R.CreatedDate, R.ModifiedDate
+           R.ChallanPhoto, R.Remarks, R.IsApproved, R.ApprovedByUserID,
+           R.ApprovedDate, R.InvoiceNumber, R.InvoiceDate, R.CreatedByUserID,
+           R.ModifiedByUserID, R.CreatedDate, R.ModifiedDate,
+           COUNT(*) OVER() AS TotalCount
     FROM dbo.OPE_MaterialReceipt R
     INNER JOIN dbo.MST_ConstructionSite S ON R.SiteID = S.SiteID
     INNER JOIN dbo.MST_Vendor V ON R.VendorID = V.VendorID
@@ -209,11 +220,37 @@ BEGIN
       AND (@SearchText = '' OR CHARINDEX(@SearchText, M.MaterialName) > 0
            OR CHARINDEX(@SearchText, V.VendorName) > 0
            OR CHARINDEX(@SearchText, R.ChallanNumber) > 0
-           OR CHARINDEX(@SearchText, R.ReceiptNumber) > 0
+
            OR CHARINDEX(@SearchText, R.VehicleNumber) > 0
            OR CHARINDEX(@SearchText, R.ReceivedByPerson) > 0)
     ORDER BY R.CreatedDate DESC, R.ReceiptID DESC
     OFFSET (CAST(@PageNumber AS BIGINT) - 1) * 5 ROWS FETCH NEXT 5 ROWS ONLY;
 END;
+
 GO
 
+CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_SelectById
+    @ReceiptID INT,
+    @UserID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1 AND Role = N'Admin')
+        THROW 50001, 'Invalid or inactive admin.', 1;
+    SELECT R.ReceiptID, R.SiteID, S.SiteName,
+           R.VendorID, V.VendorName, R.MaterialID, M.MaterialName, R.Quantity,
+           R.UnitID, U.UnitName, U.UnitSymbol, R.Rate, R.GST, R.Amount,
+           R.InvoiceNumber, R.InvoiceDate,
+           R.VehicleNumber, R.ReceivedByPerson, R.ChallanNumber, R.ChallanDate,
+           R.ChallanPhoto, R.Remarks, R.IsApproved, R.ApprovedByUserID,
+           R.ApprovedDate, R.CreatedByUserID,
+           R.ModifiedByUserID, R.CreatedDate, R.ModifiedDate
+    FROM dbo.OPE_MaterialReceipt R
+    INNER JOIN dbo.MST_ConstructionSite S ON R.SiteID = S.SiteID
+    INNER JOIN dbo.MST_Vendor V ON R.VendorID = V.VendorID
+    INNER JOIN dbo.MST_Material M ON R.MaterialID = M.MaterialID
+    INNER JOIN dbo.MST_Unit U ON R.UnitID = U.UnitID
+    WHERE R.ReceiptID = @ReceiptID AND R.CreatedByUserID = @UserID AND S.CreatedByUserID = @UserID;
+END;
+
+GO

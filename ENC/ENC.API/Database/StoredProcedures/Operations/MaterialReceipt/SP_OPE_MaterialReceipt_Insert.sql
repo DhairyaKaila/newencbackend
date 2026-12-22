@@ -1,7 +1,5 @@
 CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_Insert
     @UserID INT,
-    @ReceiptNumber NVARCHAR(50),
-    @ReceiptDate DATE,
     @SiteID INT,
     @VendorID INT,
     @MaterialID INT,
@@ -46,17 +44,10 @@ BEGIN
         THROW 50012, 'Challan number is required.', 1;
     IF @ChallanDate IS NULL
         THROW 50013, 'Challan date is required.', 1;
-    SET @ReceiptNumber = NULLIF(TRIM(@ReceiptNumber), '');
-    IF @ReceiptNumber IS NULL
-        SET @ReceiptNumber = CONCAT('MR-', REPLACE(CONVERT(NVARCHAR(36), NEWID()), '-', ''));
-    IF EXISTS (SELECT 1 FROM dbo.OPE_MaterialReceipt WHERE ReceiptNumber = @ReceiptNumber)
-        THROW 50016, 'Receipt number already exists.', 1;
-    IF @ReceiptDate IS NULL
-        SET @ReceiptDate = CAST(GETDATE() AS DATE);
     INSERT INTO dbo.OPE_MaterialReceipt
-    (ReceiptNumber, ReceiptDate, SiteID, VendorID, MaterialID, Quantity, UnitID, Rate, GST, InvoiceNumber, InvoiceDate, VehicleNumber, ReceivedByPerson, ChallanNumber, ChallanDate, ChallanPhoto, Remarks, IsApproved, CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate)
-    VALUES (@ReceiptNumber, @ReceiptDate, @SiteID, @VendorID, @MaterialID, @Quantity, @UnitID, @Rate, @GST, NULLIF(TRIM(@InvoiceNumber), ''), @InvoiceDate, TRIM(@VehicleNumber), TRIM(@ReceivedByPerson), TRIM(@ChallanNumber), @ChallanDate, NULLIF(TRIM(@ChallanPhoto), ''), NULLIF(TRIM(@Remarks), ''), 1, @UserID, @UserID, SYSDATETIME(), SYSDATETIME());
+    (SiteID, VendorID, MaterialID, Quantity, UnitID, Rate, GST, InvoiceNumber, InvoiceDate, VehicleNumber, ReceivedByPerson, ChallanNumber, ChallanDate, ChallanPhoto, Remarks, IsApproved, CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate)
+    VALUES (@SiteID, @VendorID, @MaterialID, @Quantity, @UnitID, @Rate, @GST, NULLIF(TRIM(@InvoiceNumber), ''), @InvoiceDate, TRIM(@VehicleNumber), TRIM(@ReceivedByPerson), TRIM(@ChallanNumber), @ChallanDate, NULLIF(TRIM(@ChallanPhoto), ''), NULLIF(TRIM(@Remarks), ''), 1, @UserID, @UserID, SYSDATETIME(), SYSDATETIME());
     DECLARE @ReceiptID INT = CAST(SCOPE_IDENTITY() AS INT);
-    SELECT CAST(1 AS BIT) AS Success, 'Material receipt created successfully.' AS Message, ReceiptID, ReceiptNumber, Amount
+    SELECT CAST(1 AS BIT) AS Success, 'Material receipt created successfully.' AS Message, ReceiptID, Amount
     FROM dbo.OPE_MaterialReceipt WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID;
 END;

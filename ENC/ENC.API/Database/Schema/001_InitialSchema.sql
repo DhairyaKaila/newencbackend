@@ -281,8 +281,6 @@ GO
 -- =============================================
 CREATE TABLE [dbo].[OPE_MaterialReceipt](
 	[ReceiptID] [int] IDENTITY(1,1) NOT NULL,
-	[ReceiptNumber] [nvarchar](50) NOT NULL,
-	[ReceiptDate] [date] NOT NULL,
 	[SiteID] [int] NOT NULL,
 	[VendorID] [int] NOT NULL,
 	[MaterialID] [int] NOT NULL,
@@ -309,10 +307,6 @@ CREATE TABLE [dbo].[OPE_MaterialReceipt](
 PRIMARY KEY CLUSTERED 
 (
 	[ReceiptID] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
- CONSTRAINT [UQ_Receipt_ReceiptNumber] UNIQUE NONCLUSTERED 
-(
-	[ReceiptNumber] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY];
 GO
@@ -498,8 +492,7 @@ CREATE NONCLUSTERED INDEX [IX_OPE_MaterialConsumption_WorkTypeID] ON [dbo].[OPE_
 GO
 CREATE NONCLUSTERED INDEX [IX_OPE_MaterialReceipt_MaterialID] ON [dbo].[OPE_MaterialReceipt]([MaterialID] ASC);
 GO
-CREATE NONCLUSTERED INDEX [IX_OPE_MaterialReceipt_ReceiptDate] ON [dbo].[OPE_MaterialReceipt]([ReceiptDate] ASC);
-GO
+
 CREATE NONCLUSTERED INDEX [IX_OPE_MaterialReceipt_SiteID] ON [dbo].[OPE_MaterialReceipt]([SiteID] ASC);
 GO
 CREATE NONCLUSTERED INDEX [IX_OPE_MaterialReceipt_UnitID] ON [dbo].[OPE_MaterialReceipt]([UnitID] ASC);

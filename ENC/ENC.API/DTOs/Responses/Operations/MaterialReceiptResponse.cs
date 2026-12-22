@@ -3,8 +3,6 @@ namespace ENC.API.DTOs.Responses.Operations
     public class MaterialReceiptResponse
     {
         public int ReceiptID { get; set; }
-        public string ReceiptNumber { get; set; } = string.Empty;
-        public DateOnly ReceiptDate { get; set; }
         public int SiteID { get; set; }
         public string? SiteName { get; set; }
         public int VendorID { get; set; }

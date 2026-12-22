@@ -16,7 +16,7 @@ namespace ENC.API.Repositories.Operations
             _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
         }
 
-        public async Task<MaterialReceiptInsertResult> InsertAsync(int userId, string receiptNumber, DateOnly receiptDate, int siteId, int vendorId, int materialId, int unitId, decimal quantity, decimal rate, decimal gst, string? invoiceNumber, DateOnly? invoiceDate, string vehicleNumber, string receivedByPerson, string challanNumber, DateOnly challanDate, string? challanPhoto, string? remarks, CancellationToken cancellationToken = default)
+        public async Task<MaterialReceiptInsertResult> InsertAsync(int userId, int siteId, int vendorId, int materialId, int unitId, decimal quantity, decimal rate, decimal gst, string? invoiceNumber, DateOnly? invoiceDate, string vehicleNumber, string receivedByPerson, string challanNumber, DateOnly challanDate, string? challanPhoto, string? remarks, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
             var sqlConnection = (SqlConnection)connection;
@@ -28,8 +28,6 @@ namespace ENC.API.Repositories.Operations
             };
 
             command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@ReceiptNumber", SqlDbType.NVarChar, 50) { Value = receiptNumber });
-            command.Parameters.Add(new SqlParameter("@ReceiptDate", SqlDbType.Date) { Value = receiptDate });
             command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
             command.Parameters.Add(new SqlParameter("@VendorID", SqlDbType.Int) { Value = vendorId });
             command.Parameters.Add(new SqlParameter("@MaterialID", SqlDbType.Int) { Value = materialId });
@@ -56,7 +54,6 @@ namespace ENC.API.Repositories.Operations
                         Success = reader.GetBoolean(reader.GetOrdinal("Success")),
                         Message = reader.GetString(reader.GetOrdinal("Message")),
                         ReceiptID = reader.GetInt32(reader.GetOrdinal("ReceiptID")),
-                        ReceiptNumber = reader.GetString(reader.GetOrdinal("ReceiptNumber")),
                         Amount = reader.GetDecimal(reader.GetOrdinal("Amount"))
                     };
                 }
@@ -77,7 +74,7 @@ namespace ENC.API.Repositories.Operations
             }
         }
 
-        public async Task<MaterialReceiptUpdateResult> UpdateAsync(int receiptId, int userId, string receiptNumber, DateOnly receiptDate, int siteId, int vendorId, int materialId, int unitId, decimal quantity, decimal rate, decimal gst, string? invoiceNumber, DateOnly? invoiceDate, string vehicleNumber, string receivedByPerson, string challanNumber, DateOnly challanDate, string? challanPhoto, string? remarks, CancellationToken cancellationToken = default)
+        public async Task<MaterialReceiptUpdateResult> UpdateAsync(int receiptId, int userId, int siteId, int vendorId, int materialId, int unitId, decimal quantity, decimal rate, decimal gst, string? invoiceNumber, DateOnly? invoiceDate, string vehicleNumber, string receivedByPerson, string challanNumber, DateOnly challanDate, string? challanPhoto, string? remarks, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
             var sqlConnection = (SqlConnection)connection;
@@ -90,8 +87,6 @@ namespace ENC.API.Repositories.Operations
 
             command.Parameters.Add(new SqlParameter("@ReceiptID", SqlDbType.Int) { Value = receiptId });
             command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@ReceiptNumber", SqlDbType.NVarChar, 50) { Value = receiptNumber });
-            command.Parameters.Add(new SqlParameter("@ReceiptDate", SqlDbType.Date) { Value = receiptDate });
             command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
             command.Parameters.Add(new SqlParameter("@VendorID", SqlDbType.Int) { Value = vendorId });
             command.Parameters.Add(new SqlParameter("@MaterialID", SqlDbType.Int) { Value = materialId });
@@ -118,7 +113,6 @@ namespace ENC.API.Repositories.Operations
                         Success = reader.GetBoolean(reader.GetOrdinal("Success")),
                         Message = reader.GetString(reader.GetOrdinal("Message")),
                         ReceiptID = reader.GetInt32(reader.GetOrdinal("ReceiptID")),
-                        ReceiptNumber = reader.GetString(reader.GetOrdinal("ReceiptNumber")),
                         Amount = reader.GetDecimal(reader.GetOrdinal("Amount"))
                     };
                 }
@@ -209,8 +203,6 @@ namespace ENC.API.Repositories.Operations
             return new MaterialReceipt
             {
                 ReceiptID = reader.GetInt32(reader.GetOrdinal("ReceiptID")),
-                ReceiptNumber = reader.GetString(reader.GetOrdinal("ReceiptNumber")),
-                ReceiptDate = DateOnly.FromDateTime(reader.GetDateTime(reader.GetOrdinal("ReceiptDate"))),
                 SiteID = reader.GetInt32(reader.GetOrdinal("SiteID")),
                 SiteName = reader.IsDBNull(reader.GetOrdinal("SiteName")) ? null : reader.GetString(reader.GetOrdinal("SiteName")),
                 VendorID = reader.GetInt32(reader.GetOrdinal("VendorID")),
@@ -265,8 +257,6 @@ namespace ENC.API.Repositories.Operations
                 receipts.Add(new MaterialReceipt
                 {
                     ReceiptID = reader.GetInt32(reader.GetOrdinal("ReceiptID")),
-                    ReceiptNumber = reader.GetString(reader.GetOrdinal("ReceiptNumber")),
-                    ReceiptDate = DateOnly.FromDateTime(reader.GetDateTime(reader.GetOrdinal("ReceiptDate"))),
                     SiteID = reader.GetInt32(reader.GetOrdinal("SiteID")),
                     SiteName = reader.IsDBNull(reader.GetOrdinal("SiteName")) ? null : reader.GetString(reader.GetOrdinal("SiteName")),
                     VendorID = reader.GetInt32(reader.GetOrdinal("VendorID")),
@@ -326,8 +316,6 @@ namespace ENC.API.Repositories.Operations
                 receipts.Add(new MaterialReceipt
                 {
                     ReceiptID = reader.GetInt32(reader.GetOrdinal("ReceiptID")),
-                    ReceiptNumber = reader.GetString(reader.GetOrdinal("ReceiptNumber")),
-                    ReceiptDate = DateOnly.FromDateTime(reader.GetDateTime(reader.GetOrdinal("ReceiptDate"))),
                     SiteID = reader.GetInt32(reader.GetOrdinal("SiteID")),
                     SiteName = reader.IsDBNull(reader.GetOrdinal("SiteName")) ? null : reader.GetString(reader.GetOrdinal("SiteName")),
                     VendorID = reader.GetInt32(reader.GetOrdinal("VendorID")),

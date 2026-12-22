@@ -5,13 +5,6 @@ namespace ENC.API.DTOs.Requests.Operations
     public class CreateMaterialReceiptRequest
     {
         [Required]
-        [StringLength(50, MinimumLength = 1)]
-        public string ReceiptNumber { get; set; } = string.Empty;
-
-        [Required]
-        public DateOnly ReceiptDate { get; set; }
-
-        [Required]
         public int SiteID { get; set; }
 
         [Required]

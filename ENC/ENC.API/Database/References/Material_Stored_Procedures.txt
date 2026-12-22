@@ -1,7 +1,52 @@
+CREATE OR ALTER PROCEDURE dbo.SP_MST_Material_Delete
+    @MaterialID INT,
+    @UserID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
+        THROW 50001, 'Invalid or inactive user.', 1;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF EXISTS (SELECT 1 FROM dbo.OPE_MaterialReceipt WHERE MaterialID = @MaterialID)
+        BEGIN
+            ROLLBACK TRANSACTION;
+            THROW 50005, 'Material is already in use and cannot be deleted.', 1;
+        END
+
+        DELETE FROM dbo.OPE_MaterialReceipt WHERE MaterialID = @MaterialID;
+        DELETE FROM dbo.OPE_MaterialConsumption WHERE MaterialID = @MaterialID;
+        DELETE FROM dbo.OPE_ICJ WHERE MaterialID = @MaterialID;
+        DELETE FROM dbo.OPE_MaterialTransfer WHERE MaterialID = @MaterialID;
+
+        DELETE FROM dbo.MST_Material
+        WHERE MaterialID = @MaterialID AND CreatedByUserID = @UserID;
+        IF @@ROWCOUNT = 0
+        BEGIN
+            ROLLBACK TRANSACTION;
+            THROW 50004, 'Material not found or access denied.', 1;
+        END
+
+        COMMIT TRANSACTION;
+        SELECT CAST(1 AS BIT) AS Success, 'Material deleted successfully.' AS Message, @MaterialID AS MaterialID;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+        IF ERROR_NUMBER() = 547
+            THROW 50005, 'Material is already in use and cannot be deleted.', 1;
+        THROW;
+    END CATCH;
+END;
+
+GO
+
 CREATE OR ALTER PROCEDURE dbo.SP_MST_Material_Insert
     @UserID INT,
     @MaterialName NVARCHAR(200),
     @Remark NVARCHAR(MAX) = NULL,
+    @Category NVARCHAR(100) = NULL,
     @IsActive BIT = 1
 AS
 BEGIN
@@ -13,76 +58,12 @@ BEGIN
     IF @IsActive IS NULL
         THROW 50003, 'Active status is required.', 1;
     INSERT INTO dbo.MST_Material
-        (MaterialName, Description, IsActive, CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate)
-    VALUES (TRIM(@MaterialName), @Remark, @IsActive, @UserID, @UserID, SYSDATETIME(), SYSDATETIME());
+        (MaterialName, Description, Category, IsActive, CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate)
+    VALUES (TRIM(@MaterialName), @Remark, @Category, @IsActive, @UserID, @UserID, SYSDATETIME(), SYSDATETIME());
     SELECT CAST(1 AS BIT) AS Success, 'Material created successfully.' AS Message,
            CAST(SCOPE_IDENTITY() AS INT) AS MaterialID;
 END;
-GO
 
-CREATE OR ALTER PROCEDURE dbo.SP_MST_Material_Update
-    @MaterialID INT,
-    @UserID INT,
-    @MaterialName NVARCHAR(200),
-    @Remark NVARCHAR(MAX) = NULL,
-    @IsActive BIT = 1
-AS
-BEGIN
-    SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
-        THROW 50001, 'Invalid or inactive user.', 1;
-    IF NULLIF(TRIM(@MaterialName), '') IS NULL
-        THROW 50002, 'Material name is required.', 1;
-    IF @IsActive IS NULL
-        THROW 50003, 'Active status is required.', 1;
-    UPDATE dbo.MST_Material
-    SET MaterialName = TRIM(@MaterialName), Description = @Remark,
-        IsActive = @IsActive, ModifiedByUserID = @UserID, ModifiedDate = SYSDATETIME()
-    WHERE MaterialID = @MaterialID AND CreatedByUserID = @UserID;
-    IF @@ROWCOUNT = 0
-        THROW 50004, 'Material not found or access denied.', 1;
-    SELECT CAST(1 AS BIT) AS Success, 'Material updated successfully.' AS Message, @MaterialID AS MaterialID;
-END;
-GO
-
-CREATE OR ALTER PROCEDURE dbo.SP_MST_Material_Delete
-    @MaterialID INT,
-    @UserID INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
-        THROW 50001, 'Invalid or inactive user.', 1;
-    BEGIN TRY
-        DELETE FROM dbo.MST_Material
-        WHERE MaterialID = @MaterialID AND CreatedByUserID = @UserID;
-        IF @@ROWCOUNT = 0
-            THROW 50004, 'Material not found or access denied.', 1;
-        SELECT CAST(1 AS BIT) AS Success, 'Material deleted successfully.' AS Message, @MaterialID AS MaterialID;
-    END TRY
-    BEGIN CATCH
-        IF ERROR_NUMBER() = 547
-            THROW 50005, 'Material is already in use and cannot be deleted.', 1;
-        THROW;
-    END CATCH;
-END;
-GO
-
-CREATE OR ALTER PROCEDURE dbo.SP_MST_Material_SelectAll_WithLimit
-    @UserID INT,
-    @PageNumber INT = 1
-AS
-BEGIN
-    SET NOCOUNT ON;
-    IF @PageNumber IS NULL OR @PageNumber < 1 SET @PageNumber = 1;
-    SELECT MaterialID, MaterialName, Description AS Remark, IsActive,
-           CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate
-    FROM dbo.MST_Material
-    WHERE CreatedByUserID = @UserID
-    ORDER BY CreatedDate DESC, MaterialID DESC
-    OFFSET (CAST(@PageNumber AS BIGINT) - 1) * 5 ROWS
-    FETCH NEXT 5 ROWS ONLY;
-END;
 GO
 
 CREATE OR ALTER PROCEDURE dbo.SP_MST_Material_Search_WithLimit
@@ -94,14 +75,35 @@ BEGIN
     SET NOCOUNT ON;
     IF @PageNumber IS NULL OR @PageNumber < 1 SET @PageNumber = 1;
     SET @SearchText = TRIM(ISNULL(@SearchText, ''));
-    SELECT MaterialID, MaterialName, Description AS Remark, IsActive,
-           CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate
+    SELECT MaterialID, MaterialName, Description AS Remark, Category, IsActive,
+           CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate,
+           COUNT(*) OVER() AS TotalCount
     FROM dbo.MST_Material
     WHERE CreatedByUserID = @UserID AND CHARINDEX(@SearchText, MaterialName) > 0
     ORDER BY CreatedDate DESC, MaterialID DESC
     OFFSET (CAST(@PageNumber AS BIGINT) - 1) * 5 ROWS
     FETCH NEXT 5 ROWS ONLY;
 END;
+
+GO
+
+CREATE OR ALTER PROCEDURE dbo.SP_MST_Material_SelectAll_WithLimit
+    @UserID INT,
+    @PageNumber INT = 1
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @PageNumber IS NULL OR @PageNumber < 1 SET @PageNumber = 1;
+    SELECT MaterialID, MaterialName, Description AS Remark, Category, IsActive,
+           CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate,
+           COUNT(*) OVER() AS TotalCount
+    FROM dbo.MST_Material
+    WHERE CreatedByUserID = @UserID
+    ORDER BY CreatedDate DESC, MaterialID DESC
+    OFFSET (CAST(@PageNumber AS BIGINT) - 1) * 5 ROWS
+    FETCH NEXT 5 ROWS ONLY;
+END;
+
 GO
 
 CREATE OR ALTER PROCEDURE dbo.SP_MST_Material_SelectList_WithLimit
@@ -113,7 +115,7 @@ BEGIN
     SET NOCOUNT ON;
     IF @PageNumber IS NULL OR @PageNumber < 1 SET @PageNumber = 1;
     SET @SearchText = TRIM(ISNULL(@SearchText, ''));
-    SELECT MaterialID, MaterialName
+    SELECT MaterialID, MaterialName, COUNT(*) OVER() AS TotalCount
     FROM dbo.MST_Material
     WHERE CreatedByUserID = @UserID
       AND (@SearchText = '' OR CHARINDEX(@SearchText, MaterialName) > 0)
@@ -121,4 +123,32 @@ BEGIN
     OFFSET (CAST(@PageNumber AS BIGINT) - 1) * 5 ROWS
     FETCH NEXT 5 ROWS ONLY;
 END;
+
+GO
+
+CREATE OR ALTER PROCEDURE dbo.SP_MST_Material_Update
+    @MaterialID INT,
+    @UserID INT,
+    @MaterialName NVARCHAR(200),
+    @Remark NVARCHAR(MAX) = NULL,
+    @Category NVARCHAR(100) = NULL,
+    @IsActive BIT = 1
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
+        THROW 50001, 'Invalid or inactive user.', 1;
+    IF NULLIF(TRIM(@MaterialName), '') IS NULL
+        THROW 50002, 'Material name is required.', 1;
+    IF @IsActive IS NULL
+        THROW 50003, 'Active status is required.', 1;
+    UPDATE dbo.MST_Material
+    SET MaterialName = TRIM(@MaterialName), Description = @Remark, Category = @Category,
+        IsActive = @IsActive, ModifiedByUserID = @UserID, ModifiedDate = SYSDATETIME()
+    WHERE MaterialID = @MaterialID AND CreatedByUserID = @UserID;
+    IF @@ROWCOUNT = 0
+        THROW 50004, 'Material not found or access denied.', 1;
+    SELECT CAST(1 AS BIT) AS Success, 'Material updated successfully.' AS Message, @MaterialID AS MaterialID;
+END;
+
 GO

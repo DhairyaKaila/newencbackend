@@ -12,7 +12,7 @@ BEGIN
         THROW 50002, 'Invalid site or access denied.', 1;
     IF @PageNumber IS NULL OR @PageNumber < 1 SET @PageNumber = 1;
     SET @SearchText = TRIM(ISNULL(@SearchText, ''));
-    SELECT R.ReceiptID, R.ReceiptNumber, R.ReceiptDate, R.SiteID, S.SiteName,
+    SELECT R.ReceiptID, R.SiteID, S.SiteName,
            R.VendorID, V.VendorName, R.MaterialID, M.MaterialName, R.Quantity,
            R.UnitID, U.UnitName, U.UnitSymbol, R.Rate, R.GST, R.Amount,
            R.VehicleNumber, R.ReceivedByPerson, R.ChallanNumber, R.ChallanDate,
@@ -29,7 +29,7 @@ BEGIN
       AND (@SearchText = '' OR CHARINDEX(@SearchText, M.MaterialName) > 0
            OR CHARINDEX(@SearchText, V.VendorName) > 0
            OR CHARINDEX(@SearchText, R.ChallanNumber) > 0
-           OR CHARINDEX(@SearchText, R.ReceiptNumber) > 0
+
            OR CHARINDEX(@SearchText, R.VehicleNumber) > 0
            OR CHARINDEX(@SearchText, R.ReceivedByPerson) > 0)
     ORDER BY R.CreatedDate DESC, R.ReceiptID DESC

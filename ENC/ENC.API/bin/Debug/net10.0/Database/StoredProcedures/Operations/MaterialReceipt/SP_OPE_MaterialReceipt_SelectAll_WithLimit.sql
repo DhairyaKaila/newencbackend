@@ -10,7 +10,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.MST_ConstructionSite WHERE SiteID = @SiteID AND CreatedByUserID = @UserID)
         THROW 50002, 'Invalid site or access denied.', 1;
     IF @PageNumber IS NULL OR @PageNumber < 1 SET @PageNumber = 1;
-    SELECT R.ReceiptID, R.ReceiptNumber, R.ReceiptDate, R.SiteID, S.SiteName,
+    SELECT R.ReceiptID, R.SiteID, S.SiteName,
            R.VendorID, V.VendorName, R.MaterialID, M.MaterialName, R.Quantity,
            R.UnitID, U.UnitName, U.UnitSymbol, R.Rate, R.GST, R.Amount,
            R.VehicleNumber, R.ReceivedByPerson, R.ChallanNumber, R.ChallanDate,
