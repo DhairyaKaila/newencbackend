@@ -380,7 +380,30 @@ namespace ENC.API.Services.Operations
                         UnitSymbol = i.UnitSymbol,
                         ReceiptCount = i.ReceiptCount,
                         TotalQuantity = i.TotalQuantity,
-                        TotalAmount = i.TotalAmount
+                        TotalAmount = i.TotalAmount,
+                        Receipts = i.Receipts.Select(r => new VendorMaterialReceiptItemResponse
+                        {
+                            ReceiptID = r.ReceiptID,
+                            MaterialID = r.MaterialID,
+                            UnitID = r.UnitID,
+                            UnitName = r.UnitName,
+                            UnitSymbol = r.UnitSymbol,
+                            Quantity = r.Quantity,
+                            Rate = r.Rate,
+                            GST = r.GST,
+                            Amount = r.Amount,
+                            InvoiceNumber = r.InvoiceNumber,
+                            InvoiceDate = r.InvoiceDate,
+                            VehicleNumber = r.VehicleNumber,
+                            ReceivedByPerson = r.ReceivedByPerson,
+                            ChallanNumber = r.ChallanNumber,
+                            ChallanDate = r.ChallanDate,
+                            ChallanPhoto = r.ChallanPhoto,
+                            Remarks = r.Remarks,
+                            IsApproved = r.IsApproved,
+                            CreatedDate = r.CreatedDate,
+                            ModifiedDate = r.ModifiedDate
+                        }).ToList()
                     }).ToList()
                 }
             };

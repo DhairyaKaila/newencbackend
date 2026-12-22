@@ -10,5 +10,6 @@ namespace ENC.API.Models.Operations
         public int ReceiptCount { get; set; }
         public decimal TotalQuantity { get; set; }
         public decimal TotalAmount { get; set; }
+        public List<VendorMaterialReceiptItem> Receipts { get; set; } = new();
     }
 }

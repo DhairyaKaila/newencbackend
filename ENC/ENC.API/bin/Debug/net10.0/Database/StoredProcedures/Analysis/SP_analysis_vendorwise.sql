@@ -37,4 +37,33 @@ BEGIN
       AND (@EndDate IS NULL OR R.ChallanDate IS NULL OR R.ChallanDate <= @EndDate)
     GROUP BY R.MaterialID, M.MaterialName, R.UnitID, U.UnitName, U.UnitSymbol
     ORDER BY TotalAmount DESC, M.MaterialName, U.UnitName;
+
+    SELECT R.ReceiptID,
+           R.MaterialID,
+           R.UnitID,
+           U.UnitName,
+           U.UnitSymbol,
+           R.Quantity,
+           R.Rate,
+           R.GST,
+           R.Amount,
+           R.InvoiceNumber,
+           R.InvoiceDate,
+           R.VehicleNumber,
+           R.ReceivedByPerson,
+           R.ChallanNumber,
+           R.ChallanDate,
+           R.ChallanPhoto,
+           R.Remarks,
+           R.IsApproved,
+           R.CreatedDate,
+           R.ModifiedDate
+    FROM dbo.OPE_MaterialReceipt R
+    INNER JOIN dbo.MST_Unit U ON R.UnitID = U.UnitID
+    WHERE R.SiteID = @SiteID
+      AND R.VendorID = @VendorID
+      AND (@MaterialID IS NULL OR R.MaterialID = @MaterialID)
+      AND (@StartDate IS NULL OR R.ChallanDate IS NULL OR R.ChallanDate >= @StartDate)
+      AND (@EndDate IS NULL OR R.ChallanDate IS NULL OR R.ChallanDate <= @EndDate)
+    ORDER BY R.MaterialID, R.ChallanDate, R.ReceiptID;
 END;
