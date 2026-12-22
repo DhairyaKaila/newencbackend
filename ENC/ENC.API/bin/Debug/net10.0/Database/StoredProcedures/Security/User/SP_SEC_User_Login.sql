@@ -12,7 +12,8 @@ BEGIN
         Email,
         Mobile,
         Role,
-        IsActive
+        IsActive,
+        CreatedDate
     FROM dbo.SEC_User
     WHERE
         (

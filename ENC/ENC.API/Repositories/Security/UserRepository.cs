@@ -70,7 +70,8 @@ namespace ENC.API.Repositories.Security
                     Email = reader.GetString(reader.GetOrdinal("Email")),
                     Mobile = reader.GetString(reader.GetOrdinal("Mobile")),
                     Role = reader.GetString(reader.GetOrdinal("Role")),
-                    IsActive = reader.IsDBNull(reader.GetOrdinal("IsActive")) ? null : reader.GetBoolean(reader.GetOrdinal("IsActive"))
+                    IsActive = reader.IsDBNull(reader.GetOrdinal("IsActive")) ? null : reader.GetBoolean(reader.GetOrdinal("IsActive")),
+                    CreatedDate = reader.IsDBNull(reader.GetOrdinal("CreatedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("CreatedDate"))
                 };
             }
 

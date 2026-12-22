@@ -146,7 +146,12 @@ namespace ENC.API.Services.Security
                     {
                         UserId = user.UserID,
                         Username = user.Username,
-                        Role = user.Role
+                        FullName = user.FullName,
+                        Email = user.Email,
+                        Mobile = user.Mobile,
+                        Role = user.Role,
+                        IsActive = user.IsActive,
+                        CreatedDate = user.CreatedDate
                     }
                 }
             };
