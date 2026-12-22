@@ -234,6 +234,68 @@ namespace ENC.API.Repositories.Operations
             };
         }
 
+        public async Task<IEnumerable<MaterialReceipt>> SelectByIdsAsync(int userId, IEnumerable<int> receiptIds, CancellationToken cancellationToken = default)
+        {
+            var ids = receiptIds.Distinct().ToList();
+            if (ids.Count == 0)
+            {
+                return Enumerable.Empty<MaterialReceipt>();
+            }
+
+            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
+            var sqlConnection = (SqlConnection)connection;
+
+            using var command = new SqlCommand("dbo.SP_OPE_MaterialReceipt_SelectByIds", sqlConnection)
+            {
+                CommandType = CommandType.StoredProcedure,
+                CommandTimeout = 30
+            };
+
+            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
+            command.Parameters.Add(new SqlParameter("@ReceiptIDs", SqlDbType.NVarChar, -1) { Value = string.Join(",", ids) });
+
+            using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            var receipts = new List<MaterialReceipt>();
+
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                receipts.Add(new MaterialReceipt
+                {
+                    ReceiptID = reader.GetInt32(reader.GetOrdinal("ReceiptID")),
+                    SiteID = reader.GetInt32(reader.GetOrdinal("SiteID")),
+                    SiteName = reader.IsDBNull(reader.GetOrdinal("SiteName")) ? null : reader.GetString(reader.GetOrdinal("SiteName")),
+                    VendorID = reader.GetInt32(reader.GetOrdinal("VendorID")),
+                    VendorName = reader.IsDBNull(reader.GetOrdinal("VendorName")) ? null : reader.GetString(reader.GetOrdinal("VendorName")),
+                    MaterialID = reader.GetInt32(reader.GetOrdinal("MaterialID")),
+                    MaterialName = reader.IsDBNull(reader.GetOrdinal("MaterialName")) ? null : reader.GetString(reader.GetOrdinal("MaterialName")),
+                    Quantity = reader.GetDecimal(reader.GetOrdinal("Quantity")),
+                    UnitID = reader.GetInt32(reader.GetOrdinal("UnitID")),
+                    UnitName = reader.IsDBNull(reader.GetOrdinal("UnitName")) ? null : reader.GetString(reader.GetOrdinal("UnitName")),
+                    UnitSymbol = reader.IsDBNull(reader.GetOrdinal("UnitSymbol")) ? null : reader.GetString(reader.GetOrdinal("UnitSymbol")),
+                    Rate = reader.GetDecimal(reader.GetOrdinal("Rate")),
+                    GST = reader.GetDecimal(reader.GetOrdinal("GST")),
+                    Amount = reader.GetDecimal(reader.GetOrdinal("Amount")),
+                    InvoiceNumber = reader.IsDBNull(reader.GetOrdinal("InvoiceNumber")) ? null : reader.GetString(reader.GetOrdinal("InvoiceNumber")),
+                    InvoiceDate = reader.IsDBNull(reader.GetOrdinal("InvoiceDate")) ? null : DateOnly.FromDateTime(reader.GetDateTime(reader.GetOrdinal("InvoiceDate"))),
+                    VehicleNumber = reader.IsDBNull(reader.GetOrdinal("VehicleNumber")) ? null : reader.GetString(reader.GetOrdinal("VehicleNumber")),
+                    ReceivedByPerson = reader.IsDBNull(reader.GetOrdinal("ReceivedByPerson")) ? null : reader.GetString(reader.GetOrdinal("ReceivedByPerson")),
+                    ChallanNumber = reader.IsDBNull(reader.GetOrdinal("ChallanNumber")) ? null : reader.GetString(reader.GetOrdinal("ChallanNumber")),
+                    ChallanDate = reader.IsDBNull(reader.GetOrdinal("ChallanDate")) ? null : DateOnly.FromDateTime(reader.GetDateTime(reader.GetOrdinal("ChallanDate"))),
+                    ChallanPhoto = reader.IsDBNull(reader.GetOrdinal("ChallanPhoto")) ? null : reader.GetString(reader.GetOrdinal("ChallanPhoto")),
+                    Remarks = reader.IsDBNull(reader.GetOrdinal("Remarks")) ? null : reader.GetString(reader.GetOrdinal("Remarks")),
+                    IsApproved = reader.IsDBNull(reader.GetOrdinal("IsApproved")) ? null : reader.GetBoolean(reader.GetOrdinal("IsApproved")),
+                    ApprovedByUserID = reader.IsDBNull(reader.GetOrdinal("ApprovedByUserID")) ? null : reader.GetInt32(reader.GetOrdinal("ApprovedByUserID")),
+                    ApprovedDate = reader.IsDBNull(reader.GetOrdinal("ApprovedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("ApprovedDate")),
+                    CreatedByUserID = reader.IsDBNull(reader.GetOrdinal("CreatedByUserID")) ? null : reader.GetInt32(reader.GetOrdinal("CreatedByUserID")),
+                    ModifiedByUserID = reader.IsDBNull(reader.GetOrdinal("ModifiedByUserID")) ? null : reader.GetInt32(reader.GetOrdinal("ModifiedByUserID")),
+                    CreatedDate = reader.IsDBNull(reader.GetOrdinal("CreatedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("CreatedDate")),
+                    ModifiedDate = reader.IsDBNull(reader.GetOrdinal("ModifiedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("ModifiedDate"))
+                });
+            }
+
+            return receipts;
+        }
+
         public async Task<IEnumerable<MaterialReceipt>> SelectAllAsync(int userId, int siteId, int pageNumber, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
@@ -514,29 +576,7 @@ namespace ENC.API.Repositories.Operations
                     var receiptMaterialId = reader.GetInt32(reader.GetOrdinal("MaterialID"));
                     var unitId = reader.GetInt32(reader.GetOrdinal("UnitID"));
                     var item = totals.Items.FirstOrDefault(i => i.MaterialID == receiptMaterialId && i.UnitID == unitId);
-                    item?.Receipts.Add(new VendorMaterialReceiptItem
-                    {
-                        ReceiptID = reader.GetInt32(reader.GetOrdinal("ReceiptID")),
-                        MaterialID = receiptMaterialId,
-                        UnitID = unitId,
-                        UnitName = reader.IsDBNull(reader.GetOrdinal("UnitName")) ? null : reader.GetString(reader.GetOrdinal("UnitName")),
-                        UnitSymbol = reader.IsDBNull(reader.GetOrdinal("UnitSymbol")) ? null : reader.GetString(reader.GetOrdinal("UnitSymbol")),
-                        Quantity = reader.GetDecimal(reader.GetOrdinal("Quantity")),
-                        Rate = reader.GetDecimal(reader.GetOrdinal("Rate")),
-                        GST = reader.IsDBNull(reader.GetOrdinal("GST")) ? null : reader.GetDecimal(reader.GetOrdinal("GST")),
-                        Amount = reader.GetDecimal(reader.GetOrdinal("Amount")),
-                        InvoiceNumber = reader.IsDBNull(reader.GetOrdinal("InvoiceNumber")) ? null : reader.GetString(reader.GetOrdinal("InvoiceNumber")),
-                        InvoiceDate = reader.IsDBNull(reader.GetOrdinal("InvoiceDate")) ? null : DateOnly.FromDateTime(reader.GetDateTime(reader.GetOrdinal("InvoiceDate"))),
-                        VehicleNumber = reader.IsDBNull(reader.GetOrdinal("VehicleNumber")) ? null : reader.GetString(reader.GetOrdinal("VehicleNumber")),
-                        ReceivedByPerson = reader.IsDBNull(reader.GetOrdinal("ReceivedByPerson")) ? null : reader.GetString(reader.GetOrdinal("ReceivedByPerson")),
-                        ChallanNumber = reader.IsDBNull(reader.GetOrdinal("ChallanNumber")) ? null : reader.GetString(reader.GetOrdinal("ChallanNumber")),
-                        ChallanDate = reader.IsDBNull(reader.GetOrdinal("ChallanDate")) ? null : DateOnly.FromDateTime(reader.GetDateTime(reader.GetOrdinal("ChallanDate"))),
-                        ChallanPhoto = reader.IsDBNull(reader.GetOrdinal("ChallanPhoto")) ? null : reader.GetString(reader.GetOrdinal("ChallanPhoto")),
-                        Remarks = reader.IsDBNull(reader.GetOrdinal("Remarks")) ? null : reader.GetString(reader.GetOrdinal("Remarks")),
-                        IsApproved = reader.IsDBNull(reader.GetOrdinal("IsApproved")) ? null : reader.GetBoolean(reader.GetOrdinal("IsApproved")),
-                        CreatedDate = reader.IsDBNull(reader.GetOrdinal("CreatedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("CreatedDate")),
-                        ModifiedDate = reader.IsDBNull(reader.GetOrdinal("ModifiedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("ModifiedDate"))
-                    });
+                    item?.ReceiptIDs.Add(reader.GetInt32(reader.GetOrdinal("ReceiptID")));
                 }
 
                 return new StoredProcedureResult<VendorMaterialTotals>

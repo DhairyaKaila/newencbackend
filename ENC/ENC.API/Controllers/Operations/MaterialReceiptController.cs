@@ -169,6 +169,39 @@ namespace ENC.API.Controllers.Operations
         }
 
         /// <summary>
+        /// Get material receipts by a list of IDs (comma-separated).
+        /// </summary>
+        [HttpGet("by-ids")]
+        [ProducesResponseType(typeof(ApiResponse<List<MaterialReceiptResponse>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<List<MaterialReceiptResponse>>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<List<MaterialReceiptResponse>>), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiResponse<List<MaterialReceiptResponse>>), StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetByIds([FromQuery] string ids, CancellationToken cancellationToken = default)
+        {
+            if (!_currentUser.IsAuthenticated || _currentUser.UserId == null)
+            {
+                return Unauthorized(new ApiResponse<List<MaterialReceiptResponse>> { Success = false, Message = "Authentication required." });
+            }
+
+            var receiptIds = (ids ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(s => int.TryParse(s, out var id) ? id : 0)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            if (receiptIds.Count == 0)
+            {
+                return BadRequest(new ApiResponse<List<MaterialReceiptResponse>> { Success = false, Message = "At least one valid receipt ID is required." });
+            }
+
+            _logger.LogInformation("Get material receipts by IDs by UserID: {UserId}, Count: {Count}", _currentUser.UserId, receiptIds.Count);
+
+            var result = await _service.GetByIdsAsync(_currentUser.UserId.Value, receiptIds, cancellationToken);
+            return Ok(result);
+        }
+
+        /// <summary>
         /// Search material receipts with pagination.
         /// </summary>
         [HttpGet("search")]

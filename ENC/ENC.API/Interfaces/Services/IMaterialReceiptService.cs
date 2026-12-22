@@ -10,6 +10,7 @@ namespace ENC.API.Interfaces.Services
         Task<ApiResponse<MaterialReceiptResponse>> UpdateAsync(int receiptId, int userId, UpdateMaterialReceiptRequest request, CancellationToken cancellationToken = default);
         Task<ApiResponse<MaterialReceiptResponse>> DeleteAsync(int receiptId, int userId, int siteId, CancellationToken cancellationToken = default);
         Task<ApiResponse<MaterialReceiptResponse>> GetByIdAsync(int receiptId, int userId, CancellationToken cancellationToken = default);
+        Task<ApiResponse<List<MaterialReceiptResponse>>> GetByIdsAsync(int userId, IEnumerable<int> receiptIds, CancellationToken cancellationToken = default);
         Task<ApiResponse<PagedResponse<MaterialReceiptResponse>>> GetAllAsync(int userId, int siteId, int pageNumber, CancellationToken cancellationToken = default);
         Task<ApiResponse<PagedResponse<MaterialReceiptResponse>>> SearchAsync(int userId, int siteId, string searchText, int pageNumber, CancellationToken cancellationToken = default);
         Task<ApiResponse<SiteMaterialReceiptTotalResponse>> GetSiteTotalAsync(int userId, int siteId, CancellationToken cancellationToken = default);

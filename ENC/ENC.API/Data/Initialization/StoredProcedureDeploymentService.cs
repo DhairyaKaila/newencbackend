@@ -57,6 +57,7 @@ namespace ENC.API.Data.Initialization
             "SP_OPE_MaterialReceipt_SelectAll_WithLimit",
             "SP_OPE_MaterialReceipt_Search_WithLimit",
             "SP_OPE_MaterialReceipt_SelectById",
+            "SP_OPE_MaterialReceipt_SelectByIds",
 
             // Analysis (3)
             "SP_analysis_sitetotal",

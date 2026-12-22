@@ -10,6 +10,6 @@ namespace ENC.API.DTOs.Responses.Operations
         public int ReceiptCount { get; set; }
         public decimal TotalQuantity { get; set; }
         public decimal TotalAmount { get; set; }
-        public List<VendorMaterialReceiptItemResponse> Receipts { get; set; } = new();
+        public List<int> ReceiptIDs { get; set; } = new();
     }
 }

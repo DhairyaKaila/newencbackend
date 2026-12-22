@@ -163,6 +163,49 @@ namespace ENC.API.Services.Operations
             };
         }
 
+        public async Task<ApiResponse<List<MaterialReceiptResponse>>> GetByIdsAsync(int userId, IEnumerable<int> receiptIds, CancellationToken cancellationToken = default)
+        {
+            var receipts = await _repository.SelectByIdsAsync(userId, receiptIds, cancellationToken);
+
+            return new ApiResponse<List<MaterialReceiptResponse>>
+            {
+                Success = true,
+                Message = "Material receipts retrieved successfully.",
+                Data = receipts.Select(receipt => new MaterialReceiptResponse
+                {
+                    ReceiptID = receipt.ReceiptID,
+                    SiteID = receipt.SiteID,
+                    SiteName = receipt.SiteName,
+                    VendorID = receipt.VendorID,
+                    VendorName = receipt.VendorName,
+                    MaterialID = receipt.MaterialID,
+                    MaterialName = receipt.MaterialName,
+                    UnitID = receipt.UnitID,
+                    UnitName = receipt.UnitName,
+                    UnitSymbol = receipt.UnitSymbol,
+                    Quantity = receipt.Quantity,
+                    Rate = receipt.Rate,
+                    GST = receipt.GST.GetValueOrDefault(),
+                    Amount = receipt.Amount,
+                    InvoiceNumber = receipt.InvoiceNumber,
+                    InvoiceDate = receipt.InvoiceDate,
+                    VehicleNumber = receipt.VehicleNumber,
+                    ReceivedByPerson = receipt.ReceivedByPerson,
+                    ChallanNumber = receipt.ChallanNumber,
+                    ChallanDate = receipt.ChallanDate,
+                    ChallanPhoto = receipt.ChallanPhoto,
+                    Remarks = receipt.Remarks,
+                    IsApproved = receipt.IsApproved,
+                    ApprovedByUserID = receipt.ApprovedByUserID,
+                    ApprovedDate = receipt.ApprovedDate,
+                    CreatedByUserID = receipt.CreatedByUserID,
+                    ModifiedByUserID = receipt.ModifiedByUserID,
+                    CreatedDate = receipt.CreatedDate,
+                    ModifiedDate = receipt.ModifiedDate
+                }).ToList()
+            };
+        }
+
         public async Task<ApiResponse<PagedResponse<MaterialReceiptResponse>>> GetAllAsync(int userId, int siteId, int pageNumber, CancellationToken cancellationToken = default)
         {
             var receipts = (await _repository.SelectAllAsync(userId, siteId, pageNumber, cancellationToken)).ToList();
@@ -381,29 +424,7 @@ namespace ENC.API.Services.Operations
                         ReceiptCount = i.ReceiptCount,
                         TotalQuantity = i.TotalQuantity,
                         TotalAmount = i.TotalAmount,
-                        Receipts = i.Receipts.Select(r => new VendorMaterialReceiptItemResponse
-                        {
-                            ReceiptID = r.ReceiptID,
-                            MaterialID = r.MaterialID,
-                            UnitID = r.UnitID,
-                            UnitName = r.UnitName,
-                            UnitSymbol = r.UnitSymbol,
-                            Quantity = r.Quantity,
-                            Rate = r.Rate,
-                            GST = r.GST,
-                            Amount = r.Amount,
-                            InvoiceNumber = r.InvoiceNumber,
-                            InvoiceDate = r.InvoiceDate,
-                            VehicleNumber = r.VehicleNumber,
-                            ReceivedByPerson = r.ReceivedByPerson,
-                            ChallanNumber = r.ChallanNumber,
-                            ChallanDate = r.ChallanDate,
-                            ChallanPhoto = r.ChallanPhoto,
-                            Remarks = r.Remarks,
-                            IsApproved = r.IsApproved,
-                            CreatedDate = r.CreatedDate,
-                            ModifiedDate = r.ModifiedDate
-                        }).ToList()
+                        ReceiptIDs = i.ReceiptIDs
                     }).ToList()
                 }
             };
