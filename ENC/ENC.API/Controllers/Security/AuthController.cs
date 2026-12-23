@@ -92,5 +92,35 @@ namespace ENC.API.Controllers.Security
 
             return Ok(result);
         }
+
+        /// <summary>
+        /// Get public user profile by username (no authentication required).
+        /// </summary>
+        /// <param name="username">Username to look up</param>
+        /// <returns>User profile information (password is never returned)</returns>
+        [HttpGet("user")]
+        [AllowAnonymous]
+        [ProducesResponseType(typeof(ApiResponse<UserResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<UserResponse>), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> GetUserByUsername([FromQuery] string username, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return BadRequest(new ApiResponse<UserResponse>
+                {
+                    Success = false,
+                    Message = "Username is required."
+                });
+            }
+
+            var result = await _authService.GetUserByUsernameAsync(username.Trim(), cancellationToken);
+
+            if (!result.Success)
+            {
+                return NotFound(result);
+            }
+
+            return Ok(result);
+        }
     }
 }

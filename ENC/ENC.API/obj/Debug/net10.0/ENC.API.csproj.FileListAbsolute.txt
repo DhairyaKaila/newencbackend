@@ -312,3 +312,4 @@ D:/Projects/ENC/ENC.API/bin/Debug/net10.0/Database/StoredProcedures/Analysis/SP_
 /home/dhairyassd/Projects/darshanapp/Projects/ENC/ENC.API/obj/Debug/net10.0/ref/ENC.API.dll
 /home/dhairyassd/Projects/darshanapp/Projects/ENC/ENC.API/bin/Debug/net10.0/Database/Migrations/004_DropMaterialReceiptNumberAndDate.sql
 /home/dhairyassd/Projects/darshanapp/Projects/ENC/ENC.API/bin/Debug/net10.0/Database/StoredProcedures/Operations/MaterialReceipt/SP_OPE_MaterialReceipt_SelectByIds.sql
+/home/dhairyassd/Projects/darshanapp/Projects/ENC/ENC.API/bin/Debug/net10.0/Database/StoredProcedures/Security/User/SP_SEC_User_SelectByUsername.sql

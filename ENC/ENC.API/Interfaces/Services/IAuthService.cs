@@ -8,5 +8,6 @@ namespace ENC.API.Interfaces.Services
     {
         Task<ApiResponse<AdminSignUpResponse>> SignUpAsync(AdminSignUpRequest request, CancellationToken cancellationToken = default);
         Task<ApiResponse<AdminSignInResponse>> SignInAsync(AdminSignInRequest request, CancellationToken cancellationToken = default);
+        Task<ApiResponse<UserResponse>> GetUserByUsernameAsync(string username, CancellationToken cancellationToken = default);
     }
 }

@@ -64,9 +64,10 @@ namespace ENC.API.Data.Initialization
             "SP_analysis_sitevendortotal",
             "SP_analysis_vendorwise",
             
-            // User Authentication (2)
+            // User Authentication (3)
             "SP_SEC_User_Insert",
-            "SP_SEC_User_Login"
+            "SP_SEC_User_Login",
+            "SP_SEC_User_SelectByUsername"
         };
 
         public StoredProcedureDeploymentService(

@@ -156,5 +156,37 @@ namespace ENC.API.Services.Security
                 }
             };
         }
+
+        public async Task<ApiResponse<UserResponse>> GetUserByUsernameAsync(string username, CancellationToken cancellationToken = default)
+        {
+            var user = await _userRepository.GetByUsernameAsync(username, cancellationToken);
+
+            if (user == null)
+            {
+                return new ApiResponse<UserResponse>
+                {
+                    Success = false,
+                    Message = "User not found."
+                };
+            }
+
+            return new ApiResponse<UserResponse>
+            {
+                Success = true,
+                Message = "User retrieved successfully.",
+                Data = new UserResponse
+                {
+                    UserID = user.UserID,
+                    Username = user.Username,
+                    FullName = user.FullName,
+                    Email = user.Email,
+                    Mobile = user.Mobile,
+                    Role = user.Role,
+                    IsActive = user.IsActive,
+                    CreatedDate = user.CreatedDate,
+                    ModifiedDate = user.ModifiedDate
+                }
+            };
+        }
     }
 }
