@@ -51,13 +51,34 @@ namespace ENC.API.Services.Security
             var passwordHash = _passwordService.HashPassword(request.Password);
 
             // Execute the stored procedure
-            var userId = await _userRepository.InsertAsync(
-                request.Username,
-                passwordHash,
-                request.FullName,
-                request.Email,
-                request.Mobile,
-                cancellationToken);
+            int userId;
+            try
+            {
+                userId = await _userRepository.InsertAsync(
+                    request.Username,
+                    passwordHash,
+                    request.FullName,
+                    request.Email,
+                    request.Mobile,
+                    cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Business-rule failures from the repository (e.g. duplicate username/email/mobile)
+                _logger.LogWarning(ex, "Admin sign up rejected for username {Username}: {Reason}", request.Username, ex.Message);
+                return new ApiResponse<AdminSignUpResponse>
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
+            catch (Exception ex)
+            {
+                // Unexpected failure (DB connectivity, schema, etc.) — log with context
+                // (never the password or hash) and let the global handler return a generic 500.
+                _logger.LogError(ex, "Admin sign up failed unexpectedly for username {Username}", request.Username);
+                throw;
+            }
 
             if (userId <= 0)
             {

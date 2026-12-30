@@ -59,7 +59,12 @@ var app = builder.Build();
 await app.InitializeDatabaseAsync();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// Swagger is enabled in Development, or in any environment when Swagger:Enabled=true
+// (e.g. Render environment variable Swagger__Enabled=true). Disabled by default otherwise.
+var swaggerEnabled = app.Environment.IsDevelopment()
+    || app.Configuration.GetValue<bool>("Swagger:Enabled");
+
+if (swaggerEnabled)
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
