@@ -1,20 +1,19 @@
-CREATE OR ALTER PROCEDURE dbo.SP_SEC_User_SelectByUsername
-    @Username NVARCHAR(50)
-AS
+DROP PROCEDURE IF EXISTS `SP_SEC_User_SelectByUsername`;
+CREATE PROCEDURE `SP_SEC_User_SelectByUsername`(
+    p_Username VARCHAR(50)
+)
 BEGIN
-    SET NOCOUNT ON;
-
     SELECT
-        UserID,
-        Username,
-        FullName,
-        Email,
-        Mobile,
-        Role,
-        IsActive,
-        CreatedDate,
-        ModifiedDate
-    FROM dbo.SEC_User
-    WHERE Username = @Username
-        AND IsActive = 1;
-END;
+        `UserID`,
+        `Username`,
+        `FullName`,
+        `Email`,
+        `Mobile`,
+        `Role`,
+        `IsActive`,
+        `CreatedDate`,
+        `ModifiedDate`
+    FROM `SEC_User`
+    WHERE `Username` = p_Username
+        AND `IsActive` = 1;
+END

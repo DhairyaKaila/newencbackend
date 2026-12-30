@@ -1,7 +1,7 @@
 using System.Data;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Data.SqlClient;
+using MySqlConnector;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ENC.API.Configurations;
@@ -51,7 +51,7 @@ namespace ENC.API.Data.Initialization
             foreach (var migrationFile in migrationFiles)
             {
                 var migrationName = Path.GetFileNameWithoutExtension(migrationFile);
-                
+
                 if (await IsMigrationAppliedAsync(migrationName, cancellationToken))
                 {
                     // Verify checksum matches
@@ -71,24 +71,17 @@ namespace ENC.API.Data.Initialization
         private async Task EnsureMigrationHistoryTableAsync(CancellationToken cancellationToken)
         {
             var script = @"
-                IF NOT EXISTS (
-                    SELECT 1 FROM INFORMATION_SCHEMA.TABLES 
-                    WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = '__SchemaMigrations'
-                )
-                BEGIN
-                    CREATE TABLE dbo.__SchemaMigrations (
-                        MigrationID INT IDENTITY(1,1) PRIMARY KEY,
-                        MigrationName NVARCHAR(255) NOT NULL UNIQUE,
-                        Checksum CHAR(64) NOT NULL,
-                        AppliedDate DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-                        ExecutionTimeMs BIGINT NULL
-                    );
-                END";
+                CREATE TABLE IF NOT EXISTS __SchemaMigrations (
+                    MigrationID INT AUTO_INCREMENT PRIMARY KEY,
+                    MigrationName VARCHAR(255) NOT NULL UNIQUE,
+                    Checksum CHAR(64) NOT NULL,
+                    AppliedDate DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                    ExecutionTimeMs BIGINT NULL
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
 
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
 
-            using var command = new SqlCommand(script, sqlConnection);
+            using var command = new MySqlCommand(script, connection);
             command.CommandType = CommandType.Text;
             command.CommandTimeout = 30;
 
@@ -121,19 +114,18 @@ namespace ENC.API.Data.Initialization
 
         private async Task<bool> IsMigrationAppliedAsync(string migrationName, CancellationToken cancellationToken)
         {
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
 
-            var script = "SELECT COUNT(*) FROM dbo.__SchemaMigrations WHERE MigrationName = @MigrationName";
+            var script = "SELECT COUNT(*) FROM __SchemaMigrations WHERE MigrationName = @MigrationName";
 
-            using var command = new SqlCommand(script, sqlConnection);
+            using var command = new MySqlCommand(script, connection);
             command.CommandType = CommandType.Text;
             command.Parameters.AddWithValue("@MigrationName", migrationName);
 
             try
             {
                 var result = await command.ExecuteScalarAsync(cancellationToken);
-                return result is int count && count > 0;
+                return result != null && result != DBNull.Value && Convert.ToInt32(result) > 0;
             }
             catch (Exception ex)
             {
@@ -147,34 +139,41 @@ namespace ENC.API.Data.Initialization
             var script = await File.ReadAllTextAsync(migrationFile, cancellationToken);
             var checksum = ComputeChecksum(script);
 
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
 
-            // Use explicit transaction for the entire migration including lock
-            using var transaction = (SqlTransaction)await sqlConnection.BeginTransactionAsync(cancellationToken);
+            var lockName = $"ENC_Migration_{migrationName}";
+            var lockTimeoutSeconds = Math.Max(_options.LockTimeoutSeconds, 60);
+
+            // Acquire a named lock for the duration of the migration
+            using (var lockCommand = new MySqlCommand("SELECT GET_LOCK(@LockName, @Timeout)", connection))
+            {
+                lockCommand.Parameters.AddWithValue("@LockName", lockName);
+                lockCommand.Parameters.AddWithValue("@Timeout", lockTimeoutSeconds);
+                lockCommand.CommandTimeout = lockTimeoutSeconds + 15;
+
+                var lockResult = await lockCommand.ExecuteScalarAsync(cancellationToken);
+                if (lockResult == null || lockResult == DBNull.Value || Convert.ToInt32(lockResult) != 1)
+                {
+                    throw new TimeoutException($"Failed to acquire migration lock '{lockName}' within timeout");
+                }
+            }
 
             try
             {
-                // Acquire application lock within the transaction
-                using var lockCommand = new SqlCommand(
-                    "EXEC sp_getapplock @Resource = N'ENC_Migration', @LockMode = 'Exclusive', @LockTimeout = 60000", 
-                    sqlConnection, transaction);
-                lockCommand.CommandType = CommandType.Text;
-                lockCommand.CommandTimeout = 65;
-
-                await lockCommand.ExecuteNonQueryAsync(cancellationToken);
+                // Re-check under the lock: another instance may have applied it while we waited
+                if (await IsMigrationAppliedAsync(migrationName, cancellationToken))
+                {
+                    _logger.LogInformation("Migration already applied by another instance: {MigrationName}", migrationName);
+                    return;
+                }
 
                 var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
-                // Execute migration script
-                var batches = SplitScriptByGo(script);
-                foreach (var batch in batches)
+                // Execute migration script (DDL statements auto-commit in MySQL)
+                using (var cmd = new MySqlCommand(script, connection))
                 {
-                    if (string.IsNullOrWhiteSpace(batch)) continue;
-
-                    using var cmd = new SqlCommand(batch, sqlConnection, transaction);
                     cmd.CommandType = CommandType.Text;
-                    cmd.CommandTimeout = 120;
+                    cmd.CommandTimeout = 300;
                     await cmd.ExecuteNonQueryAsync(cancellationToken);
                 }
 
@@ -182,25 +181,29 @@ namespace ENC.API.Data.Initialization
 
                 // Record migration in history
                 var insertScript = @"
-                    INSERT INTO dbo.__SchemaMigrations (MigrationName, Checksum, ExecutionTimeMs)
+                    INSERT INTO __SchemaMigrations (MigrationName, Checksum, ExecutionTimeMs)
                     VALUES (@MigrationName, @Checksum, @ExecutionTimeMs)";
 
-                using var insertCmd = new SqlCommand(insertScript, sqlConnection, transaction);
+                using var insertCmd = new MySqlCommand(insertScript, connection);
                 insertCmd.CommandType = CommandType.Text;
                 insertCmd.Parameters.AddWithValue("@MigrationName", migrationName);
                 insertCmd.Parameters.AddWithValue("@Checksum", checksum);
                 insertCmd.Parameters.AddWithValue("@ExecutionTimeMs", stopwatch.ElapsedMilliseconds);
 
                 await insertCmd.ExecuteNonQueryAsync(cancellationToken);
-
-                // Commit transaction (this will also release the app lock)
-                await transaction.CommitAsync(cancellationToken);
             }
-            catch
+            finally
             {
-                // Rollback on any error
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
+                try
+                {
+                    using var releaseCmd = new MySqlCommand("SELECT RELEASE_LOCK(@LockName)", connection);
+                    releaseCmd.Parameters.AddWithValue("@LockName", lockName);
+                    await releaseCmd.ExecuteScalarAsync(cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to release migration lock {LockName}", lockName);
+                }
             }
         }
 
@@ -209,12 +212,11 @@ namespace ENC.API.Data.Initialization
             var script = await File.ReadAllTextAsync(migrationFile, cancellationToken);
             var currentChecksum = ComputeChecksum(script);
 
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
 
-            var script2 = "SELECT Checksum FROM dbo.__SchemaMigrations WHERE MigrationName = @MigrationName";
+            var script2 = "SELECT Checksum FROM __SchemaMigrations WHERE MigrationName = @MigrationName";
 
-            using var command = new SqlCommand(script2, sqlConnection);
+            using var command = new MySqlCommand(script2, connection);
             command.CommandType = CommandType.Text;
             command.Parameters.AddWithValue("@MigrationName", migrationName);
 
@@ -223,7 +225,7 @@ namespace ENC.API.Data.Initialization
                 var result = await command.ExecuteScalarAsync(cancellationToken);
                 if (result is string storedChecksum && !string.Equals(storedChecksum, currentChecksum, StringComparison.OrdinalIgnoreCase))
                 {
-                    _logger.LogError("Migration checksum mismatch for {MigrationName}. Stored: {Stored}, Current: {Current}", 
+                    _logger.LogError("Migration checksum mismatch for {MigrationName}. Stored: {Stored}, Current: {Current}",
                         migrationName, storedChecksum, currentChecksum);
                     throw new InvalidOperationException(
                         $"Migration '{migrationName}' has been modified after being applied. " +
@@ -247,37 +249,6 @@ namespace ENC.API.Data.Initialization
             var bytes = Encoding.UTF8.GetBytes(content);
             var hash = sha256.ComputeHash(bytes);
             return Convert.ToHexString(hash);
-        }
-
-        private static List<string> SplitScriptByGo(string script)
-        {
-            var batches = new List<string>();
-            var lines = script.Split(new[] { '\r', '\n' }, StringSplitOptions.None);
-            var currentBatch = new List<string>();
-
-            foreach (var line in lines)
-            {
-                var trimmed = line.Trim();
-                if (string.Equals(trimmed, "GO", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (currentBatch.Count > 0)
-                    {
-                        batches.Add(string.Join("\n", currentBatch));
-                        currentBatch.Clear();
-                    }
-                }
-                else
-                {
-                    currentBatch.Add(line);
-                }
-            }
-
-            if (currentBatch.Count > 0)
-            {
-                batches.Add(string.Join("\n", currentBatch));
-            }
-
-            return batches;
         }
     }
 }

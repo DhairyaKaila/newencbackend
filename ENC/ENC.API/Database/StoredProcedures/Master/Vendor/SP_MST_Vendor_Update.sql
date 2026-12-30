@@ -1,75 +1,88 @@
-CREATE OR ALTER PROCEDURE dbo.SP_MST_Vendor_Update
-    @VendorID INT,
-    @UserID INT,
-    @VendorName NVARCHAR(200),
-    @ContactPerson NVARCHAR(100),
-    @ContactNumber NVARCHAR(20),
-    @Email NVARCHAR(100),
-    @Address NVARCHAR(MAX),
-    @City NVARCHAR(100),
-    @State NVARCHAR(100),
-    @Pincode NVARCHAR(10),
-    @GSTNumber NVARCHAR(15),
-    @PANNumber NVARCHAR(20),
-    @IsActive BIT,
-    @Remarks NVARCHAR(4000) = NULL
-AS
+DROP PROCEDURE IF EXISTS `SP_MST_Vendor_Update`;
+CREATE PROCEDURE `SP_MST_Vendor_Update`(
+    p_VendorID INT,
+    p_UserID INT,
+    p_VendorName VARCHAR(200),
+    p_ContactPerson VARCHAR(100),
+    p_ContactNumber VARCHAR(20),
+    p_Email VARCHAR(100),
+    p_Address TEXT,
+    p_City VARCHAR(100),
+    p_State VARCHAR(100),
+    p_Pincode VARCHAR(10),
+    p_GSTNumber VARCHAR(15),
+    p_PANNumber VARCHAR(20),
+    p_IsActive TINYINT,
+    p_Remarks VARCHAR(4000)
+)
 BEGIN
-    SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
-        THROW 50001, 'Invalid or inactive user.', 1;
-    IF NULLIF(TRIM(@VendorName), '') IS NULL
-        THROW 50010, 'VendorName is required.', 1;
-    IF NULLIF(TRIM(@ContactPerson), '') IS NULL
-        THROW 50011, 'ContactPerson is required.', 1;
-    IF NULLIF(TRIM(@ContactNumber), '') IS NULL
-        THROW 50012, 'ContactNumber is required.', 1;
-    IF NULLIF(TRIM(@Email), '') IS NULL
-        THROW 50013, 'Email is required.', 1;
-    IF NULLIF(TRIM(@Address), '') IS NULL
-        THROW 50014, 'Address is required.', 1;
-    IF NULLIF(TRIM(@City), '') IS NULL
-        THROW 50015, 'City is required.', 1;
-    IF NULLIF(TRIM(@State), '') IS NULL
-        THROW 50016, 'State is required.', 1;
-    IF NULLIF(TRIM(@Pincode), '') IS NULL
-        THROW 50017, 'Pincode is required.', 1;
-    IF NULLIF(TRIM(@GSTNumber), '') IS NULL
-        THROW 50018, 'GSTNumber is required.', 1;
-    IF NULLIF(TRIM(@PANNumber), '') IS NULL
-        THROW 50019, 'PANNumber is required.', 1;
-    IF @IsActive IS NULL
-        THROW 50020, 'Active status is required.', 1;
-    IF TRIM(@Email) NOT LIKE '%_@_%._%' OR TRIM(@Email) LIKE '% %'
-        THROW 50021, 'Invalid email format.', 1;
-    IF LEN(TRIM(@Pincode)) <> 6 OR TRIM(@Pincode) COLLATE Latin1_General_100_BIN2 LIKE '%[^0-9]%'
-        THROW 50022, 'Pincode must contain six digits.', 1;
-    IF LEN(TRIM(@GSTNumber)) <> 15
-        THROW 50023, 'GST number must contain 15 characters.', 1;
-    BEGIN TRY
-        UPDATE dbo.MST_Vendor
-        SET VendorName = TRIM(@VendorName),
-            ContactPerson = TRIM(@ContactPerson),
-            ContactNumber = TRIM(@ContactNumber),
-            Email = TRIM(@Email),
-            Address = TRIM(@Address),
-            City = TRIM(@City),
-            State = TRIM(@State),
-            Pincode = TRIM(@Pincode),
-            GSTNumber = TRIM(@GSTNumber),
-            PANNumber = TRIM(@PANNumber),
-            IsActive = @IsActive,
-            Remarks = @Remarks,
-            ModifiedByUserID = @UserID,
-            ModifiedDate = SYSDATETIME()
-        WHERE VendorID = @VendorID AND CreatedByUserID = @UserID;
-        IF @@ROWCOUNT = 0
-            THROW 50024, 'Vendor not found or access denied.', 1;
-        SELECT CAST(1 AS BIT) AS Success, 'Vendor updated successfully.' AS Message, @VendorID AS VendorID;
-    END TRY
-    BEGIN CATCH
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50025, 'Duplicate GST number or unique value.', 1;
-        THROW;
-    END CATCH;
-END;
+    IF NOT EXISTS (SELECT 1 FROM `SEC_User` WHERE `UserID` = p_UserID AND `IsActive` = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50001|Invalid or inactive user.';
+    END IF;
+    IF NULLIF(TRIM(p_VendorName), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50010|VendorName is required.';
+    END IF;
+    IF NULLIF(TRIM(p_ContactPerson), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50011|ContactPerson is required.';
+    END IF;
+    IF NULLIF(TRIM(p_ContactNumber), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50012|ContactNumber is required.';
+    END IF;
+    IF NULLIF(TRIM(p_Email), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50013|Email is required.';
+    END IF;
+    IF NULLIF(TRIM(p_Address), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50014|Address is required.';
+    END IF;
+    IF NULLIF(TRIM(p_City), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50015|City is required.';
+    END IF;
+    IF NULLIF(TRIM(p_State), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50016|State is required.';
+    END IF;
+    IF NULLIF(TRIM(p_Pincode), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50017|Pincode is required.';
+    END IF;
+    IF NULLIF(TRIM(p_GSTNumber), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50018|GSTNumber is required.';
+    END IF;
+    IF NULLIF(TRIM(p_PANNumber), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50019|PANNumber is required.';
+    END IF;
+    IF p_IsActive IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50020|Active status is required.';
+    END IF;
+    IF TRIM(p_Email) NOT LIKE '%_@_%._%' OR TRIM(p_Email) LIKE '% %' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50021|Invalid email format.';
+    END IF;
+    IF CHAR_LENGTH(TRIM(p_Pincode)) <> 6 OR TRIM(p_Pincode) REGEXP '[^0-9]' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50022|Pincode must contain six digits.';
+    END IF;
+    IF CHAR_LENGTH(TRIM(p_GSTNumber)) <> 15 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50023|GST number must contain 15 characters.';
+    END IF;
+    IF NULLIF(TRIM(p_GSTNumber), '') IS NOT NULL
+       AND EXISTS (SELECT 1 FROM `MST_Vendor` WHERE `GSTNumber` = TRIM(p_GSTNumber) AND `VendorID` <> p_VendorID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50025|Duplicate GST number or unique value.';
+    END IF;
+    UPDATE `MST_Vendor`
+    SET `VendorName` = TRIM(p_VendorName),
+        `ContactPerson` = TRIM(p_ContactPerson),
+        `ContactNumber` = TRIM(p_ContactNumber),
+        `Email` = TRIM(p_Email),
+        `Address` = TRIM(p_Address),
+        `City` = TRIM(p_City),
+        `State` = TRIM(p_State),
+        `Pincode` = TRIM(p_Pincode),
+        `GSTNumber` = TRIM(p_GSTNumber),
+        `PANNumber` = TRIM(p_PANNumber),
+        `IsActive` = p_IsActive,
+        `Remarks` = p_Remarks,
+        `ModifiedByUserID` = p_UserID,
+        `ModifiedDate` = NOW(6)
+    WHERE `VendorID` = p_VendorID AND `CreatedByUserID` = p_UserID;
+    IF ROW_COUNT() = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50024|Vendor not found or access denied.';
+    END IF;
+    SELECT p_VendorID AS `VendorID`, 'Vendor updated successfully.' AS `Message`, 1 AS `Success`;
+END

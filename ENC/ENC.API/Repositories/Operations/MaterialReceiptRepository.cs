@@ -1,5 +1,6 @@
 using System.Data;
-using Microsoft.Data.SqlClient;
+using MySqlConnector;
+using ENC.API.Data;
 using ENC.API.Interfaces.Data;
 using ENC.API.Interfaces.Repositories;
 using ENC.API.Models.Operations;
@@ -19,30 +20,30 @@ namespace ENC.API.Repositories.Operations
         public async Task<MaterialReceiptInsertResult> InsertAsync(int userId, int siteId, int vendorId, int materialId, int unitId, decimal quantity, decimal rate, decimal gst, string? invoiceNumber, DateOnly? invoiceDate, string vehicleNumber, string receivedByPerson, string challanNumber, DateOnly challanDate, string? challanPhoto, string? remarks, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_OPE_MaterialReceipt_Insert", sqlConnection)
+            using var command = new MySqlCommand("SP_OPE_MaterialReceipt_Insert", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
-            command.Parameters.Add(new SqlParameter("@VendorID", SqlDbType.Int) { Value = vendorId });
-            command.Parameters.Add(new SqlParameter("@MaterialID", SqlDbType.Int) { Value = materialId });
-            command.Parameters.Add(new SqlParameter("@Quantity", SqlDbType.Decimal) { Value = quantity, Precision = 18, Scale = 2 });
-            command.Parameters.Add(new SqlParameter("@UnitID", SqlDbType.Int) { Value = unitId });
-            command.Parameters.Add(new SqlParameter("@Rate", SqlDbType.Decimal) { Value = rate, Precision = 18, Scale = 2 });
-            command.Parameters.Add(new SqlParameter("@GST", SqlDbType.Decimal) { Value = gst, Precision = 18, Scale = 2 });
-            command.Parameters.Add(new SqlParameter("@InvoiceNumber", SqlDbType.NVarChar, 50) { Value = (object?)invoiceNumber ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@InvoiceDate", SqlDbType.Date) { Value = (object?)invoiceDate ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@VehicleNumber", SqlDbType.NVarChar, 20) { Value = vehicleNumber });
-            command.Parameters.Add(new SqlParameter("@ReceivedByPerson", SqlDbType.NVarChar, 100) { Value = receivedByPerson });
-            command.Parameters.Add(new SqlParameter("@ChallanNumber", SqlDbType.NVarChar, 50) { Value = challanNumber });
-            command.Parameters.Add(new SqlParameter("@ChallanDate", SqlDbType.Date) { Value = challanDate });
-            command.Parameters.Add(new SqlParameter("@ChallanPhoto", SqlDbType.NVarChar, 200) { Value = (object?)challanPhoto ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@Remarks", SqlDbType.NVarChar, -1) { Value = (object?)remarks ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_SiteID", MySqlDbType.Int32) { Value = siteId });
+            command.Parameters.Add(new MySqlParameter("p_VendorID", MySqlDbType.Int32) { Value = vendorId });
+            command.Parameters.Add(new MySqlParameter("p_MaterialID", MySqlDbType.Int32) { Value = materialId });
+            command.Parameters.Add(new MySqlParameter("p_Quantity", MySqlDbType.Decimal) { Value = quantity, Precision = 18, Scale = 2 });
+            command.Parameters.Add(new MySqlParameter("p_UnitID", MySqlDbType.Int32) { Value = unitId });
+            command.Parameters.Add(new MySqlParameter("p_Rate", MySqlDbType.Decimal) { Value = rate, Precision = 18, Scale = 2 });
+            command.Parameters.Add(new MySqlParameter("p_GST", MySqlDbType.Decimal) { Value = gst, Precision = 18, Scale = 2 });
+            command.Parameters.Add(new MySqlParameter("p_InvoiceNumber", MySqlDbType.VarChar, 50) { Value = (object?)invoiceNumber ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_InvoiceDate", MySqlDbType.Date) { Value = (object?)invoiceDate ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_VehicleNumber", MySqlDbType.VarChar, 20) { Value = vehicleNumber });
+            command.Parameters.Add(new MySqlParameter("p_ReceivedByPerson", MySqlDbType.VarChar, 100) { Value = receivedByPerson });
+            command.Parameters.Add(new MySqlParameter("p_ChallanNumber", MySqlDbType.VarChar, 50) { Value = challanNumber });
+            command.Parameters.Add(new MySqlParameter("p_ChallanDate", MySqlDbType.Date) { Value = challanDate });
+            command.Parameters.Add(new MySqlParameter("p_ChallanPhoto", MySqlDbType.VarChar, 200) { Value = (object?)challanPhoto ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_Remarks", MySqlDbType.Text) { Value = (object?)remarks ?? DBNull.Value });
 
             try
             {
@@ -51,7 +52,7 @@ namespace ENC.API.Repositories.Operations
                 {
                     return new MaterialReceiptInsertResult
                     {
-                        Success = reader.GetBoolean(reader.GetOrdinal("Success")),
+                        Success = Convert.ToBoolean(reader.GetValue(reader.GetOrdinal("Success"))),
                         Message = reader.GetString(reader.GetOrdinal("Message")),
                         ReceiptID = reader.GetInt32(reader.GetOrdinal("ReceiptID")),
                         Amount = reader.GetDecimal(reader.GetOrdinal("Amount"))
@@ -64,12 +65,12 @@ namespace ENC.API.Repositories.Operations
                     Message = "Failed to create material receipt."
                 };
             }
-            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50018)
+            catch (MySqlException ex) when (EncDbErrors.InRange(ex, 50001, 50018))
             {
                 return new MaterialReceiptInsertResult
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = EncDbErrors.GetMessage(ex)
                 };
             }
         }
@@ -77,31 +78,31 @@ namespace ENC.API.Repositories.Operations
         public async Task<MaterialReceiptUpdateResult> UpdateAsync(int receiptId, int userId, int siteId, int vendorId, int materialId, int unitId, decimal quantity, decimal rate, decimal gst, string? invoiceNumber, DateOnly? invoiceDate, string vehicleNumber, string receivedByPerson, string challanNumber, DateOnly challanDate, string? challanPhoto, string? remarks, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_OPE_MaterialReceipt_Update", sqlConnection)
+            using var command = new MySqlCommand("SP_OPE_MaterialReceipt_Update", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@ReceiptID", SqlDbType.Int) { Value = receiptId });
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
-            command.Parameters.Add(new SqlParameter("@VendorID", SqlDbType.Int) { Value = vendorId });
-            command.Parameters.Add(new SqlParameter("@MaterialID", SqlDbType.Int) { Value = materialId });
-            command.Parameters.Add(new SqlParameter("@Quantity", SqlDbType.Decimal) { Value = quantity, Precision = 18, Scale = 2 });
-            command.Parameters.Add(new SqlParameter("@UnitID", SqlDbType.Int) { Value = unitId });
-            command.Parameters.Add(new SqlParameter("@Rate", SqlDbType.Decimal) { Value = rate, Precision = 18, Scale = 2 });
-            command.Parameters.Add(new SqlParameter("@GST", SqlDbType.Decimal) { Value = gst, Precision = 18, Scale = 2 });
-            command.Parameters.Add(new SqlParameter("@InvoiceNumber", SqlDbType.NVarChar, 50) { Value = (object?)invoiceNumber ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@InvoiceDate", SqlDbType.Date) { Value = (object?)invoiceDate ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@VehicleNumber", SqlDbType.NVarChar, 20) { Value = vehicleNumber });
-            command.Parameters.Add(new SqlParameter("@ReceivedByPerson", SqlDbType.NVarChar, 100) { Value = receivedByPerson });
-            command.Parameters.Add(new SqlParameter("@ChallanNumber", SqlDbType.NVarChar, 50) { Value = challanNumber });
-            command.Parameters.Add(new SqlParameter("@ChallanDate", SqlDbType.Date) { Value = challanDate });
-            command.Parameters.Add(new SqlParameter("@ChallanPhoto", SqlDbType.NVarChar, 200) { Value = (object?)challanPhoto ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@Remarks", SqlDbType.NVarChar, -1) { Value = (object?)remarks ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_ReceiptID", MySqlDbType.Int32) { Value = receiptId });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_SiteID", MySqlDbType.Int32) { Value = siteId });
+            command.Parameters.Add(new MySqlParameter("p_VendorID", MySqlDbType.Int32) { Value = vendorId });
+            command.Parameters.Add(new MySqlParameter("p_MaterialID", MySqlDbType.Int32) { Value = materialId });
+            command.Parameters.Add(new MySqlParameter("p_Quantity", MySqlDbType.Decimal) { Value = quantity, Precision = 18, Scale = 2 });
+            command.Parameters.Add(new MySqlParameter("p_UnitID", MySqlDbType.Int32) { Value = unitId });
+            command.Parameters.Add(new MySqlParameter("p_Rate", MySqlDbType.Decimal) { Value = rate, Precision = 18, Scale = 2 });
+            command.Parameters.Add(new MySqlParameter("p_GST", MySqlDbType.Decimal) { Value = gst, Precision = 18, Scale = 2 });
+            command.Parameters.Add(new MySqlParameter("p_InvoiceNumber", MySqlDbType.VarChar, 50) { Value = (object?)invoiceNumber ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_InvoiceDate", MySqlDbType.Date) { Value = (object?)invoiceDate ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_VehicleNumber", MySqlDbType.VarChar, 20) { Value = vehicleNumber });
+            command.Parameters.Add(new MySqlParameter("p_ReceivedByPerson", MySqlDbType.VarChar, 100) { Value = receivedByPerson });
+            command.Parameters.Add(new MySqlParameter("p_ChallanNumber", MySqlDbType.VarChar, 50) { Value = challanNumber });
+            command.Parameters.Add(new MySqlParameter("p_ChallanDate", MySqlDbType.Date) { Value = challanDate });
+            command.Parameters.Add(new MySqlParameter("p_ChallanPhoto", MySqlDbType.VarChar, 200) { Value = (object?)challanPhoto ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_Remarks", MySqlDbType.Text) { Value = (object?)remarks ?? DBNull.Value });
 
             try
             {
@@ -110,7 +111,7 @@ namespace ENC.API.Repositories.Operations
                 {
                     return new MaterialReceiptUpdateResult
                     {
-                        Success = reader.GetBoolean(reader.GetOrdinal("Success")),
+                        Success = Convert.ToBoolean(reader.GetValue(reader.GetOrdinal("Success"))),
                         Message = reader.GetString(reader.GetOrdinal("Message")),
                         ReceiptID = reader.GetInt32(reader.GetOrdinal("ReceiptID")),
                         Amount = reader.GetDecimal(reader.GetOrdinal("Amount"))
@@ -123,12 +124,12 @@ namespace ENC.API.Repositories.Operations
                     Message = "Failed to update material receipt."
                 };
             }
-            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50018)
+            catch (MySqlException ex) when (EncDbErrors.InRange(ex, 50001, 50018))
             {
                 return new MaterialReceiptUpdateResult
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = EncDbErrors.GetMessage(ex)
                 };
             }
         }
@@ -136,17 +137,17 @@ namespace ENC.API.Repositories.Operations
         public async Task<StoredProcedureResult<int>> DeleteAsync(int receiptId, int userId, int siteId, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_OPE_MaterialReceipt_Delete", sqlConnection)
+            using var command = new MySqlCommand("SP_OPE_MaterialReceipt_Delete", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@ReceiptID", SqlDbType.Int) { Value = receiptId });
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
+            command.Parameters.Add(new MySqlParameter("p_ReceiptID", MySqlDbType.Int32) { Value = receiptId });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_SiteID", MySqlDbType.Int32) { Value = siteId });
 
             try
             {
@@ -160,7 +161,7 @@ namespace ENC.API.Repositories.Operations
                     Data = deletedId
                 };
             }
-            catch (SqlException ex) when (ex.Number == 50015)
+            catch (MySqlException ex) when (EncDbErrors.HasCode(ex, 50015))
             {
                 return new StoredProcedureResult<int>
                 {
@@ -169,12 +170,12 @@ namespace ENC.API.Repositories.Operations
                     Data = 0
                 };
             }
-            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50014)
+            catch (MySqlException ex) when (EncDbErrors.InRange(ex, 50001, 50014))
             {
                 return new StoredProcedureResult<int>
                 {
                     Success = false,
-                    Message = ex.Message,
+                    Message = EncDbErrors.GetMessage(ex),
                     Data = 0
                 };
             }
@@ -183,16 +184,16 @@ namespace ENC.API.Repositories.Operations
         public async Task<MaterialReceipt?> SelectByIdAsync(int receiptId, int userId, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_OPE_MaterialReceipt_SelectById", sqlConnection)
+            using var command = new MySqlCommand("SP_OPE_MaterialReceipt_SelectById", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@ReceiptID", SqlDbType.Int) { Value = receiptId });
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_ReceiptID", MySqlDbType.Int32) { Value = receiptId });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken))
@@ -243,16 +244,16 @@ namespace ENC.API.Repositories.Operations
             }
 
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_OPE_MaterialReceipt_SelectByIds", sqlConnection)
+            using var command = new MySqlCommand("SP_OPE_MaterialReceipt_SelectByIds", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@ReceiptIDs", SqlDbType.NVarChar, -1) { Value = string.Join(",", ids) });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_ReceiptIDs", MySqlDbType.Text) { Value = string.Join(",", ids) });
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
             var receipts = new List<MaterialReceipt>();
@@ -299,17 +300,17 @@ namespace ENC.API.Repositories.Operations
         public async Task<IEnumerable<MaterialReceipt>> SelectAllAsync(int userId, int siteId, int pageNumber, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_OPE_MaterialReceipt_SelectAll_WithLimit", sqlConnection)
+            using var command = new MySqlCommand("SP_OPE_MaterialReceipt_SelectAll_WithLimit", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
-            command.Parameters.Add(new SqlParameter("@PageNumber", SqlDbType.Int) { Value = pageNumber });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_SiteID", MySqlDbType.Int32) { Value = siteId });
+            command.Parameters.Add(new MySqlParameter("p_PageNumber", MySqlDbType.Int32) { Value = pageNumber });
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
             var receipts = new List<MaterialReceipt>();
@@ -347,7 +348,7 @@ namespace ENC.API.Repositories.Operations
                     ModifiedByUserID = reader.IsDBNull(reader.GetOrdinal("ModifiedByUserID")) ? null : reader.GetInt32(reader.GetOrdinal("ModifiedByUserID")),
                     CreatedDate = reader.IsDBNull(reader.GetOrdinal("CreatedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("CreatedDate")),
                     ModifiedDate = reader.IsDBNull(reader.GetOrdinal("ModifiedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("ModifiedDate")),
-                    TotalCount = reader.GetInt32(reader.GetOrdinal("TotalCount"))
+                    TotalCount = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("TotalCount")))
                 });
             }
 
@@ -357,18 +358,18 @@ namespace ENC.API.Repositories.Operations
         public async Task<IEnumerable<MaterialReceipt>> SearchAsync(int userId, int siteId, string searchText, int pageNumber, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_OPE_MaterialReceipt_Search_WithLimit", sqlConnection)
+            using var command = new MySqlCommand("SP_OPE_MaterialReceipt_Search_WithLimit", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
-            command.Parameters.Add(new SqlParameter("@SearchText", SqlDbType.NVarChar, 200) { Value = searchText ?? string.Empty });
-            command.Parameters.Add(new SqlParameter("@PageNumber", SqlDbType.Int) { Value = pageNumber });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_SiteID", MySqlDbType.Int32) { Value = siteId });
+            command.Parameters.Add(new MySqlParameter("p_SearchText", MySqlDbType.VarChar, 200) { Value = searchText ?? string.Empty });
+            command.Parameters.Add(new MySqlParameter("p_PageNumber", MySqlDbType.Int32) { Value = pageNumber });
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
             var receipts = new List<MaterialReceipt>();
@@ -406,7 +407,7 @@ namespace ENC.API.Repositories.Operations
                     ModifiedByUserID = reader.IsDBNull(reader.GetOrdinal("ModifiedByUserID")) ? null : reader.GetInt32(reader.GetOrdinal("ModifiedByUserID")),
                     CreatedDate = reader.IsDBNull(reader.GetOrdinal("CreatedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("CreatedDate")),
                     ModifiedDate = reader.IsDBNull(reader.GetOrdinal("ModifiedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("ModifiedDate")),
-                    TotalCount = reader.GetInt32(reader.GetOrdinal("TotalCount"))
+                    TotalCount = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("TotalCount")))
                 });
             }
 
@@ -416,16 +417,16 @@ namespace ENC.API.Repositories.Operations
         public async Task<StoredProcedureResult<SiteMaterialReceiptTotal>> GetSiteTotalAsync(int userId, int siteId, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_analysis_sitetotal", sqlConnection)
+            using var command = new MySqlCommand("SP_analysis_sitetotal", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_SiteID", MySqlDbType.Int32) { Value = siteId });
 
             try
             {
@@ -440,9 +441,9 @@ namespace ENC.API.Repositories.Operations
                         {
                             SiteID = reader.GetInt32(reader.GetOrdinal("SiteID")),
                             SiteName = reader.IsDBNull(reader.GetOrdinal("SiteName")) ? null : reader.GetString(reader.GetOrdinal("SiteName")),
-                            TotalReceipts = reader.GetInt32(reader.GetOrdinal("TotalReceipts")),
-                            ApprovedReceipts = reader.GetInt32(reader.GetOrdinal("ApprovedReceipts")),
-                            PendingReceipts = reader.GetInt32(reader.GetOrdinal("PendingReceipts")),
+                            TotalReceipts = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("TotalReceipts"))),
+                            ApprovedReceipts = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("ApprovedReceipts"))),
+                            PendingReceipts = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("PendingReceipts"))),
                             TotalQuantity = reader.GetDecimal(reader.GetOrdinal("TotalQuantity")),
                             TotalAmount = reader.GetDecimal(reader.GetOrdinal("TotalAmount"))
                         }
@@ -455,12 +456,12 @@ namespace ENC.API.Repositories.Operations
                     Message = "Site not found."
                 };
             }
-            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50014)
+            catch (MySqlException ex) when (EncDbErrors.InRange(ex, 50001, 50014))
             {
                 return new StoredProcedureResult<SiteMaterialReceiptTotal>
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = EncDbErrors.GetMessage(ex)
                 };
             }
         }
@@ -468,21 +469,21 @@ namespace ENC.API.Repositories.Operations
         public async Task<SiteVendorTotalResult> GetSiteVendorTotalAsync(int userId, int siteId, int? materialId, string? searchText, DateOnly? startDate, DateOnly? endDate, int pageNumber, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_analysis_sitevendortotal", sqlConnection)
+            using var command = new MySqlCommand("SP_analysis_sitevendortotal", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
-            command.Parameters.Add(new SqlParameter("@MaterialID", SqlDbType.Int) { Value = (object?)materialId ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@SearchText", SqlDbType.NVarChar, 200) { Value = (object?)searchText ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@StartDate", SqlDbType.Date) { Value = (object?)startDate ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@EndDate", SqlDbType.Date) { Value = (object?)endDate ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@PageNumber", SqlDbType.Int) { Value = pageNumber });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_SiteID", MySqlDbType.Int32) { Value = siteId });
+            command.Parameters.Add(new MySqlParameter("p_MaterialID", MySqlDbType.Int32) { Value = (object?)materialId ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_SearchText", MySqlDbType.VarChar, 200) { Value = (object?)searchText ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_StartDate", MySqlDbType.Date) { Value = (object?)startDate ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_EndDate", MySqlDbType.Date) { Value = (object?)endDate ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_PageNumber", MySqlDbType.Int32) { Value = pageNumber });
 
             try
             {
@@ -495,9 +496,9 @@ namespace ENC.API.Repositories.Operations
                     {
                         VendorID = reader.GetInt32(reader.GetOrdinal("VendorID")),
                         VendorName = reader.IsDBNull(reader.GetOrdinal("VendorName")) ? null : reader.GetString(reader.GetOrdinal("VendorName")),
-                        ReceiptCount = reader.GetInt32(reader.GetOrdinal("ReceiptCount")),
+                        ReceiptCount = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("ReceiptCount"))),
                         TotalAmount = reader.GetDecimal(reader.GetOrdinal("TotalAmount")),
-                        TotalCount = reader.GetInt32(reader.GetOrdinal("TotalCount"))
+                        TotalCount = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("TotalCount")))
                     });
                 }
 
@@ -515,12 +516,12 @@ namespace ENC.API.Repositories.Operations
                     VendorTotalAmount = vendorTotalAmount
                 };
             }
-            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50014)
+            catch (MySqlException ex) when (EncDbErrors.InRange(ex, 50001, 50014))
             {
                 return new SiteVendorTotalResult
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = EncDbErrors.GetMessage(ex)
                 };
             }
         }
@@ -528,20 +529,20 @@ namespace ENC.API.Repositories.Operations
         public async Task<StoredProcedureResult<VendorMaterialTotals>> GetVendorMaterialTotalsAsync(int userId, int siteId, int vendorId, DateOnly? startDate, DateOnly? endDate, int? materialId, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_analysis_vendorwise", sqlConnection)
+            using var command = new MySqlCommand("SP_analysis_vendorwise", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@SiteID", SqlDbType.Int) { Value = siteId });
-            command.Parameters.Add(new SqlParameter("@VendorID", SqlDbType.Int) { Value = vendorId });
-            command.Parameters.Add(new SqlParameter("@StartDate", SqlDbType.Date) { Value = (object?)startDate ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@EndDate", SqlDbType.Date) { Value = (object?)endDate ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@MaterialID", SqlDbType.Int) { Value = (object?)materialId ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_SiteID", MySqlDbType.Int32) { Value = siteId });
+            command.Parameters.Add(new MySqlParameter("p_VendorID", MySqlDbType.Int32) { Value = vendorId });
+            command.Parameters.Add(new MySqlParameter("p_StartDate", MySqlDbType.Date) { Value = (object?)startDate ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_EndDate", MySqlDbType.Date) { Value = (object?)endDate ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_MaterialID", MySqlDbType.Int32) { Value = (object?)materialId ?? DBNull.Value });
 
             try
             {
@@ -564,7 +565,7 @@ namespace ENC.API.Repositories.Operations
                         UnitID = reader.GetInt32(reader.GetOrdinal("UnitID")),
                         UnitName = reader.IsDBNull(reader.GetOrdinal("UnitName")) ? null : reader.GetString(reader.GetOrdinal("UnitName")),
                         UnitSymbol = reader.IsDBNull(reader.GetOrdinal("UnitSymbol")) ? null : reader.GetString(reader.GetOrdinal("UnitSymbol")),
-                        ReceiptCount = reader.GetInt32(reader.GetOrdinal("ReceiptCount")),
+                        ReceiptCount = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("ReceiptCount"))),
                         TotalQuantity = reader.GetDecimal(reader.GetOrdinal("TotalQuantity")),
                         TotalAmount = reader.GetDecimal(reader.GetOrdinal("TotalAmount"))
                     });
@@ -586,12 +587,12 @@ namespace ENC.API.Repositories.Operations
                     Data = totals
                 };
             }
-            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50099)
+            catch (MySqlException ex) when (EncDbErrors.InRange(ex, 50001, 50099))
             {
                 return new StoredProcedureResult<VendorMaterialTotals>
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = EncDbErrors.GetMessage(ex)
                 };
             }
         }

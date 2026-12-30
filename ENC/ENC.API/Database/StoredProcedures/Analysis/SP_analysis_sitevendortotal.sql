@@ -1,53 +1,59 @@
-CREATE OR ALTER PROCEDURE dbo.SP_analysis_sitevendortotal
-    @UserID INT,
-    @SiteID INT,
-    @MaterialID INT = NULL,
-    @SearchText NVARCHAR(200) = NULL,
-    @StartDate DATE = NULL,
-    @EndDate DATE = NULL,
-    @PageNumber INT = 1
-AS
+DROP PROCEDURE IF EXISTS `SP_analysis_sitevendortotal`;
+CREATE PROCEDURE `SP_analysis_sitevendortotal`(
+    p_UserID INT,
+    p_SiteID INT,
+    p_MaterialID INT,
+    p_SearchText VARCHAR(200),
+    p_StartDate DATE,
+    p_EndDate DATE,
+    p_PageNumber INT
+)
 BEGIN
-    SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1 AND Role = N'Admin')
-        THROW 50001, 'Invalid or inactive admin.', 1;
-    IF NOT EXISTS (SELECT 1 FROM dbo.MST_ConstructionSite WHERE SiteID = @SiteID AND CreatedByUserID = @UserID)
-        THROW 50002, 'Invalid site or access denied.', 1;
-    IF @PageNumber IS NULL OR @PageNumber < 1 SET @PageNumber = 1;
+    DECLARE v_Offset INT DEFAULT 0;
+    IF NOT EXISTS (SELECT 1 FROM `SEC_User` WHERE `UserID` = p_UserID AND `IsActive` = 1 AND `Role` = 'Admin') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50001|Invalid or inactive admin.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM `MST_ConstructionSite` WHERE `SiteID` = p_SiteID AND `CreatedByUserID` = p_UserID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50002|Invalid site or access denied.';
+    END IF;
+    IF p_PageNumber IS NULL OR p_PageNumber < 1 THEN
+        SET p_PageNumber = 1;
+    END IF;
+    SET v_Offset = (p_PageNumber - 1) * 15;
 
-    ;WITH VendorTotals AS (
-        SELECT V.VendorID,
-               V.VendorName,
-               COUNT(R.ReceiptID) AS ReceiptCount,
-               ISNULL(SUM(R.Amount), 0) AS TotalAmount
-        FROM dbo.OPE_MaterialReceipt R
-        INNER JOIN dbo.MST_Vendor V ON R.VendorID = V.VendorID
-        WHERE R.SiteID = @SiteID
-          AND (@MaterialID IS NULL OR R.MaterialID = @MaterialID)
-          AND (@SearchText IS NULL OR @SearchText = '' OR V.VendorName LIKE '%' + @SearchText + '%')
-          AND (@StartDate IS NULL OR R.ChallanDate IS NULL OR R.ChallanDate >= @StartDate)
-          AND (@EndDate IS NULL OR R.ChallanDate IS NULL OR R.ChallanDate <= @EndDate)
-        GROUP BY V.VendorID, V.VendorName
+    WITH VendorTotals AS (
+        SELECT V.`VendorID`,
+               V.`VendorName`,
+               COUNT(R.`ReceiptID`) AS `ReceiptCount`,
+               IFNULL(SUM(R.`Amount`), 0) AS `TotalAmount`
+        FROM `OPE_MaterialReceipt` R
+        INNER JOIN `MST_Vendor` V ON R.`VendorID` = V.`VendorID`
+        WHERE R.`SiteID` = p_SiteID
+          AND (p_MaterialID IS NULL OR R.`MaterialID` = p_MaterialID)
+          AND (p_SearchText IS NULL OR p_SearchText = '' OR V.`VendorName` LIKE CONCAT('%', p_SearchText, '%'))
+          AND (p_StartDate IS NULL OR R.`ChallanDate` IS NULL OR R.`ChallanDate` >= p_StartDate)
+          AND (p_EndDate IS NULL OR R.`ChallanDate` IS NULL OR R.`ChallanDate` <= p_EndDate)
+        GROUP BY V.`VendorID`, V.`VendorName`
     )
-    SELECT VendorID,
-           VendorName,
-           ReceiptCount,
-           TotalAmount,
-           COUNT(*) OVER () AS TotalCount
+    SELECT `VendorID`,
+           `VendorName`,
+           `ReceiptCount`,
+           `TotalAmount`,
+           COUNT(*) OVER () AS `TotalCount`
     FROM VendorTotals
-    ORDER BY TotalAmount DESC, VendorName
-    OFFSET (@PageNumber - 1) * 15 ROWS FETCH NEXT 15 ROWS ONLY;
+    ORDER BY `TotalAmount` DESC, `VendorName`
+    LIMIT v_Offset, 15;
 
-    SELECT ISNULL(SUM(T.TotalAmount), 0) AS VendorTotalAmount
+    SELECT IFNULL(SUM(T.`TotalAmount`), 0) AS `VendorTotalAmount`
     FROM (
-        SELECT ISNULL(SUM(R.Amount), 0) AS TotalAmount
-        FROM dbo.OPE_MaterialReceipt R
-        INNER JOIN dbo.MST_Vendor V ON R.VendorID = V.VendorID
-        WHERE R.SiteID = @SiteID
-          AND (@MaterialID IS NULL OR R.MaterialID = @MaterialID)
-          AND (@SearchText IS NULL OR @SearchText = '' OR V.VendorName LIKE '%' + @SearchText + '%')
-          AND (@StartDate IS NULL OR R.ChallanDate IS NULL OR R.ChallanDate >= @StartDate)
-          AND (@EndDate IS NULL OR R.ChallanDate IS NULL OR R.ChallanDate <= @EndDate)
-        GROUP BY V.VendorID, V.VendorName
+        SELECT IFNULL(SUM(R.`Amount`), 0) AS `TotalAmount`
+        FROM `OPE_MaterialReceipt` R
+        INNER JOIN `MST_Vendor` V ON R.`VendorID` = V.`VendorID`
+        WHERE R.`SiteID` = p_SiteID
+          AND (p_MaterialID IS NULL OR R.`MaterialID` = p_MaterialID)
+          AND (p_SearchText IS NULL OR p_SearchText = '' OR V.`VendorName` LIKE CONCAT('%', p_SearchText, '%'))
+          AND (p_StartDate IS NULL OR R.`ChallanDate` IS NULL OR R.`ChallanDate` >= p_StartDate)
+          AND (p_EndDate IS NULL OR R.`ChallanDate` IS NULL OR R.`ChallanDate` <= p_EndDate)
+        GROUP BY V.`VendorID`, V.`VendorName`
     ) AS T;
-END;
+END

@@ -1,5 +1,5 @@
 using System.Data;
-using Microsoft.Data.SqlClient;
+using MySqlConnector;
 using Microsoft.Extensions.Logging;
 using ENC.API.Interfaces.Data;
 
@@ -14,10 +14,10 @@ namespace ENC.API.Data.Initialization
         // List of required business tables in dependency order
         private static readonly string[] RequiredTables = new[]
         {
+            "SEC_User",
             "MST_ConstructionSite",
             "MST_Material",
             "MST_Unit",
-            "SEC_User",
             "MST_Vendor",
             "MST_WorkTypes",
             "MST_UserWiseConstructionSite",
@@ -49,7 +49,7 @@ namespace ENC.API.Data.Initialization
             if (missingTables.Count == 0)
             {
                 _logger.LogInformation("All {Count} required business tables already exist", RequiredTables.Length);
-                
+
                 // Validate existing schema compatibility
                 await ValidateSchemaAsync(cancellationToken);
                 return;
@@ -82,21 +82,19 @@ namespace ENC.API.Data.Initialization
         {
             var missing = new List<string>();
 
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
 
             foreach (var table in RequiredTables)
             {
-                var checkScript = $@"
-                    SELECT CASE WHEN EXISTS (
-                        SELECT 1 FROM INFORMATION_SCHEMA.TABLES 
-                        WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = '{table}'
-                    ) THEN 1 ELSE 0 END";
+                var checkScript = @"
+                    SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES
+                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @TableName";
 
-                using var command = new SqlCommand(checkScript, sqlConnection);
+                using var command = new MySqlCommand(checkScript, connection);
+                command.Parameters.AddWithValue("@TableName", table);
                 var result = await command.ExecuteScalarAsync(cancellationToken);
-                
-                if (result is int value && value == 0)
+
+                if (Convert.ToInt32(result ?? 0) == 0)
                 {
                     missing.Add(table);
                 }
@@ -108,56 +106,45 @@ namespace ENC.API.Data.Initialization
         private async Task ExecuteBaselineSchemaAsync(CancellationToken cancellationToken)
         {
             var script = await File.ReadAllTextAsync(_baselineSchemaPath, cancellationToken);
-            
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
 
-            // Split by GO and execute each batch
-            var batches = SplitScriptByGo(script);
-            
-            _logger.LogInformation("Executing baseline schema in {Count} batches", batches.Count);
-
-            foreach (var batch in batches)
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
+            using var command = new MySqlCommand(script, connection)
             {
-                if (string.IsNullOrWhiteSpace(batch))
-                {
-                    continue;
-                }
+                CommandType = CommandType.Text,
+                CommandTimeout = 300
+            };
 
-                using var command = new SqlCommand(batch, sqlConnection);
-                command.CommandType = CommandType.Text;
-                command.CommandTimeout = 120;
+            _logger.LogInformation("Executing baseline schema script");
 
-                try
-                {
-                    await command.ExecuteNonQueryAsync(cancellationToken);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Failed to execute baseline schema batch: {Error}", ex.Message);
-                    throw;
-                }
+            try
+            {
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to execute baseline schema: {Error}", ex.Message);
+                throw;
             }
         }
 
         private async Task ValidateSchemaAsync(CancellationToken cancellationToken)
         {
             _logger.LogDebug("Validating existing schema compatibility");
-            
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
 
             // Verify primary keys exist
             foreach (var table in RequiredTables)
             {
-                var pkCheck = $@"
+                var pkCheck = @"
                     SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
-                    WHERE CONSTRAINT_TYPE = 'PRIMARY KEY' AND TABLE_NAME = '{table}'";
+                    WHERE CONSTRAINT_TYPE = 'PRIMARY KEY' AND TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @TableName";
 
-                using var command = new SqlCommand(pkCheck, sqlConnection);
+                using var command = new MySqlCommand(pkCheck, connection);
+                command.Parameters.AddWithValue("@TableName", table);
                 var result = await command.ExecuteScalarAsync(cancellationToken);
-                
-                if (result is int pkCount && pkCount == 0)
+
+                if (Convert.ToInt32(result ?? 0) == 0)
                 {
                     _logger.LogWarning("Table {Table} has no primary key defined", table);
                 }
@@ -185,52 +172,23 @@ namespace ENC.API.Data.Initialization
 
             foreach (var (table, column, refTable) in fkChecks)
             {
-                var fkCheck = $@"
-                    SELECT COUNT(*) FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS rc
-                    JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ON rc.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
-                    WHERE kcu.TABLE_NAME = '{table}' AND kcu.COLUMN_NAME = '{column}'";
+                var fkCheck = @"
+                    SELECT COUNT(*) FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @TableName AND COLUMN_NAME = @ColumnName
+                      AND REFERENCED_TABLE_NAME IS NOT NULL";
 
-                using var command = new SqlCommand(fkCheck, sqlConnection);
+                using var command = new MySqlCommand(fkCheck, connection);
+                command.Parameters.AddWithValue("@TableName", table);
+                command.Parameters.AddWithValue("@ColumnName", column);
                 var result = await command.ExecuteScalarAsync(cancellationToken);
-                
-                if (result is int fkCount && fkCount == 0)
+
+                if (Convert.ToInt32(result ?? 0) == 0)
                 {
                     _logger.LogWarning("Table {Table} missing foreign key on {Column} referencing {RefTable}", table, column, refTable);
                 }
             }
 
             _logger.LogDebug("Schema validation completed");
-        }
-
-        private static List<string> SplitScriptByGo(string script)
-        {
-            var batches = new List<string>();
-            var lines = script.Split(new[] { '\r', '\n' }, StringSplitOptions.None);
-            var currentBatch = new List<string>();
-
-            foreach (var line in lines)
-            {
-                var trimmed = line.Trim();
-                if (string.Equals(trimmed, "GO", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (currentBatch.Count > 0)
-                    {
-                        batches.Add(string.Join("\n", currentBatch));
-                        currentBatch.Clear();
-                    }
-                }
-                else
-                {
-                    currentBatch.Add(line);
-                }
-            }
-
-            if (currentBatch.Count > 0)
-            {
-                batches.Add(string.Join("\n", currentBatch));
-            }
-
-            return batches;
         }
     }
 }

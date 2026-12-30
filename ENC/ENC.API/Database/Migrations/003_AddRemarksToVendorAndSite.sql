@@ -1,14 +1,31 @@
 -- Migration 003: Add Remarks Column to Vendor and ConstructionSite
--- Add Remarks NVARCHAR(4000) NULL column to MST_Vendor and MST_ConstructionSite tables
+-- Add Remarks VARCHAR(4000) NULL column to MST_Vendor and MST_ConstructionSite tables (MySQL 8.4, idempotent).
 
-IF COL_LENGTH('dbo.MST_Vendor', 'Remarks') IS NULL
+DROP PROCEDURE IF EXISTS `_migration_003_remarks`;
+CREATE PROCEDURE `_migration_003_remarks`()
 BEGIN
-    ALTER TABLE dbo.MST_Vendor
-    ADD Remarks NVARCHAR(4000) NULL;
+    IF NOT EXISTS (
+        SELECT 1
+        FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'MST_Vendor'
+          AND COLUMN_NAME = 'Remarks'
+    ) THEN
+        ALTER TABLE `MST_Vendor`
+            ADD COLUMN `Remarks` VARCHAR(4000) NULL;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'MST_ConstructionSite'
+          AND COLUMN_NAME = 'Remarks'
+    ) THEN
+        ALTER TABLE `MST_ConstructionSite`
+            ADD COLUMN `Remarks` VARCHAR(4000) NULL;
+    END IF;
 END
 
-IF COL_LENGTH('dbo.MST_ConstructionSite', 'Remarks') IS NULL
-BEGIN
-    ALTER TABLE dbo.MST_ConstructionSite
-    ADD Remarks NVARCHAR(4000) NULL;
-END
+CALL `_migration_003_remarks`();
+DROP PROCEDURE `_migration_003_remarks`;

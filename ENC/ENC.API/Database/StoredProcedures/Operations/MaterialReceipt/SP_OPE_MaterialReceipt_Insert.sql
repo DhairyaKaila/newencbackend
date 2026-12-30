@@ -1,53 +1,67 @@
-CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_Insert
-    @UserID INT,
-    @SiteID INT,
-    @VendorID INT,
-    @MaterialID INT,
-    @Quantity DECIMAL(18,2),
-    @UnitID INT,
-    @Rate DECIMAL(18,2),
-    @GST DECIMAL(18,2),
-    @InvoiceNumber NVARCHAR(50) = NULL,
-    @InvoiceDate DATE = NULL,
-    @VehicleNumber NVARCHAR(20),
-    @ReceivedByPerson NVARCHAR(100),
-    @ChallanNumber NVARCHAR(50),
-    @ChallanDate DATE,
-    @ChallanPhoto NVARCHAR(200) = NULL,
-    @Remarks NVARCHAR(MAX) = NULL
-AS
+DROP PROCEDURE IF EXISTS `SP_OPE_MaterialReceipt_Insert`;
+CREATE PROCEDURE `SP_OPE_MaterialReceipt_Insert`(
+    p_UserID INT,
+    p_SiteID INT,
+    p_VendorID INT,
+    p_MaterialID INT,
+    p_Quantity DECIMAL(18,2),
+    p_UnitID INT,
+    p_Rate DECIMAL(18,2),
+    p_GST DECIMAL(18,2),
+    p_InvoiceNumber VARCHAR(50),
+    p_InvoiceDate DATE,
+    p_VehicleNumber VARCHAR(20),
+    p_ReceivedByPerson VARCHAR(100),
+    p_ChallanNumber VARCHAR(50),
+    p_ChallanDate DATE,
+    p_ChallanPhoto VARCHAR(200),
+    p_Remarks TEXT
+)
 BEGIN
-    SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1 AND Role = N'Admin')
-        THROW 50001, 'Invalid or inactive admin.', 1;
-    IF NOT EXISTS (SELECT 1 FROM dbo.MST_ConstructionSite WHERE SiteID = @SiteID AND CreatedByUserID = @UserID)
-        THROW 50002, 'Invalid site or access denied.', 1;
-    IF NOT EXISTS (SELECT 1 FROM dbo.MST_ConstructionSite WHERE SiteID = @SiteID AND IsActive = 1)
-        THROW 50003, 'Inactive site.', 1;
-    IF NOT EXISTS (SELECT 1 FROM dbo.MST_Vendor WHERE VendorID = @VendorID AND CreatedByUserID = @UserID AND IsActive = 1)
-        THROW 50004, 'Invalid or inactive vendor.', 1;
-    IF NOT EXISTS (SELECT 1 FROM dbo.MST_Material WHERE MaterialID = @MaterialID AND CreatedByUserID = @UserID AND IsActive = 1)
-        THROW 50005, 'Invalid or inactive material.', 1;
-    IF NOT EXISTS (SELECT 1 FROM dbo.MST_Unit WHERE UnitID = @UnitID AND CreatedByUserID = @UserID AND IsActive = 1)
-        THROW 50006, 'Invalid or inactive unit.', 1;
-    IF @Quantity IS NULL OR @Quantity <= 0
-        THROW 50007, 'Quantity must be positive.', 1;
-    IF @Rate IS NULL OR @Rate <= 0
-        THROW 50008, 'Rate must be positive.', 1;
-    IF @GST IS NULL OR @GST < 0 OR @GST > 100
-        THROW 50009, 'Invalid GST percentage.', 1;
-    IF NULLIF(TRIM(@VehicleNumber), '') IS NULL
-        THROW 50010, 'Vehicle number is required.', 1;
-    IF NULLIF(TRIM(@ReceivedByPerson), '') IS NULL
-        THROW 50011, 'Received by person is required.', 1;
-    IF NULLIF(TRIM(@ChallanNumber), '') IS NULL
-        THROW 50012, 'Challan number is required.', 1;
-    IF @ChallanDate IS NULL
-        THROW 50013, 'Challan date is required.', 1;
-    INSERT INTO dbo.OPE_MaterialReceipt
-    (SiteID, VendorID, MaterialID, Quantity, UnitID, Rate, GST, InvoiceNumber, InvoiceDate, VehicleNumber, ReceivedByPerson, ChallanNumber, ChallanDate, ChallanPhoto, Remarks, IsApproved, CreatedByUserID, ModifiedByUserID, CreatedDate, ModifiedDate)
-    VALUES (@SiteID, @VendorID, @MaterialID, @Quantity, @UnitID, @Rate, @GST, NULLIF(TRIM(@InvoiceNumber), ''), @InvoiceDate, TRIM(@VehicleNumber), TRIM(@ReceivedByPerson), TRIM(@ChallanNumber), @ChallanDate, NULLIF(TRIM(@ChallanPhoto), ''), NULLIF(TRIM(@Remarks), ''), 1, @UserID, @UserID, SYSDATETIME(), SYSDATETIME());
-    DECLARE @ReceiptID INT = CAST(SCOPE_IDENTITY() AS INT);
-    SELECT CAST(1 AS BIT) AS Success, 'Material receipt created successfully.' AS Message, ReceiptID, Amount
-    FROM dbo.OPE_MaterialReceipt WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID;
-END;
+    DECLARE v_ReceiptID INT;
+    IF NOT EXISTS (SELECT 1 FROM `SEC_User` WHERE `UserID` = p_UserID AND `IsActive` = 1 AND `Role` = 'Admin') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50001|Invalid or inactive admin.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM `MST_ConstructionSite` WHERE `SiteID` = p_SiteID AND `CreatedByUserID` = p_UserID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50002|Invalid site or access denied.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM `MST_ConstructionSite` WHERE `SiteID` = p_SiteID AND `IsActive` = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50003|Inactive site.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM `MST_Vendor` WHERE `VendorID` = p_VendorID AND `CreatedByUserID` = p_UserID AND `IsActive` = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50004|Invalid or inactive vendor.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM `MST_Material` WHERE `MaterialID` = p_MaterialID AND `CreatedByUserID` = p_UserID AND `IsActive` = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50005|Invalid or inactive material.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM `MST_Unit` WHERE `UnitID` = p_UnitID AND `CreatedByUserID` = p_UserID AND `IsActive` = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50006|Invalid or inactive unit.';
+    END IF;
+    IF p_Quantity IS NULL OR p_Quantity <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50007|Quantity must be positive.';
+    END IF;
+    IF p_Rate IS NULL OR p_Rate <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50008|Rate must be positive.';
+    END IF;
+    IF p_GST IS NULL OR p_GST < 0 OR p_GST > 100 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50009|Invalid GST percentage.';
+    END IF;
+    IF NULLIF(TRIM(p_VehicleNumber), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50010|Vehicle number is required.';
+    END IF;
+    IF NULLIF(TRIM(p_ReceivedByPerson), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50011|Received by person is required.';
+    END IF;
+    IF NULLIF(TRIM(p_ChallanNumber), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50012|Challan number is required.';
+    END IF;
+    IF p_ChallanDate IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50013|Challan date is required.';
+    END IF;
+    INSERT INTO `OPE_MaterialReceipt`
+    (`SiteID`, `VendorID`, `MaterialID`, `Quantity`, `UnitID`, `Rate`, `GST`, `InvoiceNumber`, `InvoiceDate`, `VehicleNumber`, `ReceivedByPerson`, `ChallanNumber`, `ChallanDate`, `ChallanPhoto`, `Remarks`, `IsApproved`, `CreatedByUserID`, `ModifiedByUserID`, `CreatedDate`, `ModifiedDate`)
+    VALUES (p_SiteID, p_VendorID, p_MaterialID, p_Quantity, p_UnitID, p_Rate, p_GST, NULLIF(TRIM(p_InvoiceNumber), ''), p_InvoiceDate, TRIM(p_VehicleNumber), TRIM(p_ReceivedByPerson), TRIM(p_ChallanNumber), p_ChallanDate, NULLIF(TRIM(p_ChallanPhoto), ''), NULLIF(TRIM(p_Remarks), ''), 1, p_UserID, p_UserID, NOW(6), NOW(6));
+    SET v_ReceiptID = LAST_INSERT_ID();
+    SELECT 1 AS `Success`, 'Material receipt created successfully.' AS `Message`, `ReceiptID`, `Amount`
+    FROM `OPE_MaterialReceipt` WHERE `ReceiptID` = v_ReceiptID AND `SiteID` = p_SiteID AND `CreatedByUserID` = p_UserID;
+END

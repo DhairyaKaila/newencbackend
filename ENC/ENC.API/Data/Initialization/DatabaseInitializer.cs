@@ -1,5 +1,5 @@
 using System.Data;
-using Microsoft.Data.SqlClient;
+using MySqlConnector;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -53,7 +53,14 @@ namespace ENC.API.Data.Initialization
                 await EnsureDatabaseExistsAsync(cancellationToken);
 
                 // Step 2: Initialize schema (create missing tables)
-                await _schemaInitializer.InitializeAsync(cancellationToken);
+                if (_options.InitializeSchema)
+                {
+                    await _schemaInitializer.InitializeAsync(cancellationToken);
+                }
+                else
+                {
+                    _logger.LogInformation("Schema initialization skipped via configuration");
+                }
 
                 // Step 3: Apply migrations
                 if (_options.ApplyMigrations)
@@ -83,39 +90,22 @@ namespace ENC.API.Data.Initialization
 
         private async Task EnsureDatabaseExistsAsync(CancellationToken cancellationToken)
         {
-            var connectionString = _configuration.GetConnectionString("DefaultConnection");
-            if (string.IsNullOrEmpty(connectionString))
-            {
-                throw new InvalidOperationException("DefaultConnection connection string not found in configuration");
-            }
-
-            var builder = new SqlConnectionStringBuilder(connectionString);
-            var databaseName = builder.InitialCatalog;
-
-            if (string.IsNullOrEmpty(databaseName))
-            {
-                throw new InvalidOperationException("Database name not specified in connection string");
-            }
+            var databaseName = ResolveDatabaseName();
 
             _logger.LogInformation("Checking target database: {DatabaseName}", databaseName);
 
-            // Create master connection string
-            var masterBuilder = new SqlConnectionStringBuilder(connectionString)
+            using var serverConnection = (MySqlConnection)await _connectionFactory.CreateServerConnectionAsync(cancellationToken);
+
+            var checkScript = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = @DatabaseName";
+            using var checkCommand = new MySqlCommand(checkScript, serverConnection)
             {
-                InitialCatalog = "master"
+                CommandTimeout = 30
             };
+            checkCommand.Parameters.AddWithValue("@DatabaseName", databaseName);
 
-            using var masterConnection = new SqlConnection(masterBuilder.ConnectionString);
-            await masterConnection.OpenAsync(cancellationToken);
+            var count = Convert.ToInt32(await checkCommand.ExecuteScalarAsync(cancellationToken) ?? 0);
 
-            // Check if database exists
-            var checkScript = $"SELECT DB_ID('{SanitizeDatabaseName(databaseName)}')";
-            using var checkCommand = new SqlCommand(checkScript, masterConnection);
-            checkCommand.CommandTimeout = 30;
-
-            var dbId = await checkCommand.ExecuteScalarAsync(cancellationToken);
-
-            if (dbId != null && dbId != DBNull.Value)
+            if (count > 0)
             {
                 _logger.LogInformation("Database {DatabaseName} already exists", databaseName);
                 return;
@@ -128,10 +118,11 @@ namespace ENC.API.Data.Initialization
 
             _logger.LogInformation("Creating database: {DatabaseName}", databaseName);
 
-            // Create database
-            var createScript = $"CREATE DATABASE [{SanitizeDatabaseName(databaseName)}]";
-            using var createCommand = new SqlCommand(createScript, masterConnection);
-            createCommand.CommandTimeout = 60;
+            var createScript = $"CREATE DATABASE `{SanitizeDatabaseName(databaseName)}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
+            using var createCommand = new MySqlCommand(createScript, serverConnection)
+            {
+                CommandTimeout = 60
+            };
 
             try
             {
@@ -145,14 +136,35 @@ namespace ENC.API.Data.Initialization
             }
         }
 
+        private string ResolveDatabaseName()
+        {
+            var connectionString = _configuration.GetConnectionString("MySqlConnection");
+
+            if (!string.IsNullOrWhiteSpace(connectionString))
+            {
+                var builder = new MySqlConnectionStringBuilder(connectionString);
+                if (!string.IsNullOrEmpty(builder.Database))
+                {
+                    return builder.Database;
+                }
+            }
+
+            var envName = Environment.GetEnvironmentVariable("DB_NAME");
+            if (!string.IsNullOrWhiteSpace(envName))
+            {
+                return envName;
+            }
+
+            throw new InvalidOperationException("Database name not specified in MySQL connection configuration");
+        }
+
         private async Task VerifyDatabaseReadinessAsync(CancellationToken cancellationToken)
         {
             _logger.LogInformation("Verifying database readiness");
 
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
 
-            // Verify all 13 tables exist
+            // Verify all required tables exist
             var requiredTables = new[]
             {
                 "MST_ConstructionSite", "MST_Material", "MST_Unit", "MST_UserWiseConstructionSite",
@@ -162,16 +174,15 @@ namespace ENC.API.Data.Initialization
 
             foreach (var table in requiredTables)
             {
-                var checkScript = $@"
-                    SELECT CASE WHEN EXISTS (
-                        SELECT 1 FROM INFORMATION_SCHEMA.TABLES 
-                        WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = '{table}'
-                    ) THEN 1 ELSE 0 END";
+                var checkScript = @"
+                    SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES
+                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @TableName";
 
-                using var command = new SqlCommand(checkScript, sqlConnection);
+                using var command = new MySqlCommand(checkScript, connection);
+                command.Parameters.AddWithValue("@TableName", table);
                 var result = await command.ExecuteScalarAsync(cancellationToken);
-                
-                if (result is int value && value == 0)
+
+                if (Convert.ToInt32(result ?? 0) == 0)
                 {
                     throw new InvalidOperationException($"Required table missing: {table}");
                 }
@@ -181,38 +192,52 @@ namespace ENC.API.Data.Initialization
 
             // Verify migration history table
             var migrationTableCheck = @"
-                SELECT CASE WHEN EXISTS (
-                    SELECT 1 FROM INFORMATION_SCHEMA.TABLES 
-                    WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = '__SchemaMigrations'
-                ) THEN 1 ELSE 0 END";
+                SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '__SchemaMigrations'";
 
-            using var migrationCommand = new SqlCommand(migrationTableCheck, sqlConnection);
+            using var migrationCommand = new MySqlCommand(migrationTableCheck, connection);
             var migrationResult = await migrationCommand.ExecuteScalarAsync(cancellationToken);
-            
-            if (migrationResult is int migValue && migValue == 1)
+
+            if (Convert.ToInt32(migrationResult ?? 0) == 1)
             {
                 _logger.LogDebug("Migration history table verified");
             }
 
-            // Verify expected migrations
-            var appliedMigrations = new List<string>();
-            var getMigrationsScript = "SELECT MigrationName FROM dbo.__SchemaMigrations ORDER BY MigrationID";
-            using var getCmd = new SqlCommand(getMigrationsScript, sqlConnection);
-            using var reader = await getCmd.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
+            // Verify expected migrations (only if the history table exists)
+            var migrationTableExists = Convert.ToInt32(migrationResult ?? 0) == 1;
+            if (!migrationTableExists)
             {
-                appliedMigrations.Add(reader.GetString(0));
+                _logger.LogDebug("Migration history table not present; skipping migration verification");
             }
-            await reader.CloseAsync();
 
-            var expectedMigrations = new[] { "001_UpdateConstructionSitePincodeConstraint", "002_AddMaterialReceiptReceivedByPerson" };
+            var appliedMigrations = new List<string>();
+            if (migrationTableExists)
+            {
+                var getMigrationsScript = "SELECT MigrationName FROM __SchemaMigrations ORDER BY MigrationID";
+                using var getCmd = new MySqlCommand(getMigrationsScript, connection);
+                using var reader = await getCmd.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    appliedMigrations.Add(reader.GetString(0));
+                }
+                await reader.CloseAsync();
+            }
+
+            var expectedMigrations = new[]
+            {
+                "001_UpdateConstructionSitePincodeConstraint",
+                "002_AddMaterialReceiptReceivedByPerson",
+                "003_AddRemarksToVendorAndSite",
+                "004_DropMaterialReceiptNumberAndDate",
+                "005_EnsureMaterialReceiptColumns"
+            };
             foreach (var expected in expectedMigrations)
             {
                 if (appliedMigrations.Contains(expected))
                 {
                     _logger.LogDebug("Migration verified: {Migration}", expected);
                 }
-                else
+                else if (migrationTableExists)
                 {
                     _logger.LogWarning("Expected migration not found in history: {Migration}", expected);
                 }
@@ -220,12 +245,13 @@ namespace ENC.API.Data.Initialization
 
             // Verify ReceivedByPerson column exists
             var columnCheck = @"
-                SELECT CASE WHEN COL_LENGTH('dbo.OPE_MaterialReceipt', 'ReceivedByPerson') IS NOT NULL THEN 1 ELSE 0 END";
+                SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'OPE_MaterialReceipt' AND COLUMN_NAME = 'ReceivedByPerson'";
 
-            using var colCommand = new SqlCommand(columnCheck, sqlConnection);
+            using var colCommand = new MySqlCommand(columnCheck, connection);
             var colResult = await colCommand.ExecuteScalarAsync(cancellationToken);
-            
-            if (colResult is int colValue && colValue == 1)
+
+            if (Convert.ToInt32(colResult ?? 0) == 1)
             {
                 _logger.LogDebug("ReceivedByPerson column verified");
             }
@@ -236,30 +262,30 @@ namespace ENC.API.Data.Initialization
 
             // Verify CHK_Site_Pincode constraint
             var constraintCheck = @"
-                SELECT definition FROM sys.check_constraints
-                WHERE name = 'CHK_Site_Pincode' 
-                AND parent_object_id = OBJECT_ID('dbo.MST_ConstructionSite')";
+                SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+                WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'MST_ConstructionSite'
+                  AND CONSTRAINT_NAME = 'CHK_Site_Pincode' AND CONSTRAINT_TYPE = 'CHECK'";
 
-            using var constraintCmd = new SqlCommand(constraintCheck, sqlConnection);
+            using var constraintCmd = new MySqlCommand(constraintCheck, connection);
             var constraintResult = await constraintCmd.ExecuteScalarAsync(cancellationToken);
-            
-            if (constraintResult is string definition)
+
+            if (constraintResult != null && constraintResult != DBNull.Value)
             {
-                _logger.LogDebug("CHK_Site_Pincode constraint: {Definition}", definition);
+                _logger.LogDebug("CHK_Site_Pincode constraint verified");
             }
 
             // Verify CHK_Vendor_Pincode constraint unchanged
             var vendorConstraintCheck = @"
-                SELECT definition FROM sys.check_constraints
-                WHERE name = 'CHK_Vendor_Pincode' 
-                AND parent_object_id = OBJECT_ID('dbo.MST_Vendor')";
+                SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+                WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'MST_Vendor'
+                  AND CONSTRAINT_NAME = 'CHK_Vendor_Pincode' AND CONSTRAINT_TYPE = 'CHECK'";
 
-            using var vendorConstraintCmd = new SqlCommand(vendorConstraintCheck, sqlConnection);
+            using var vendorConstraintCmd = new MySqlCommand(vendorConstraintCheck, connection);
             var vendorConstraintResult = await vendorConstraintCmd.ExecuteScalarAsync(cancellationToken);
-            
-            if (vendorConstraintResult is string vendorDef)
+
+            if (vendorConstraintResult != null && vendorConstraintResult != DBNull.Value)
             {
-                _logger.LogDebug("CHK_Vendor_Pincode constraint: {Definition}", vendorDef);
+                _logger.LogDebug("CHK_Vendor_Pincode constraint verified");
             }
 
             _logger.LogInformation("Database readiness verification completed successfully");

@@ -1,54 +1,24 @@
 -- Migration 001: Update Construction Site Pincode Constraint
--- Allow 1 to 10 numeric digits in site Pincode.
--- Run in ENC database. Existing vendor constraint is unchanged.
+-- Allow 1 to 10 numeric digits in site Pincode (MySQL 8.4, idempotent).
 
-SET XACT_ABORT ON;
-BEGIN TRY
-    BEGIN TRANSACTION;
-
-    -- Check if the constraint exists before dropping
+DROP PROCEDURE IF EXISTS `_migration_001_pincode`;
+CREATE PROCEDURE `_migration_001_pincode`()
+BEGIN
     IF EXISTS (
         SELECT 1
-        FROM sys.check_constraints
-        WHERE name = 'CHK_Site_Pincode'
-          AND parent_object_id = OBJECT_ID('dbo.MST_ConstructionSite')
-    )
-    BEGIN
-        ALTER TABLE dbo.MST_ConstructionSite DROP CONSTRAINT CHK_Site_Pincode;
-    END
+        FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+        WHERE CONSTRAINT_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'MST_ConstructionSite'
+          AND CONSTRAINT_NAME = 'CHK_Site_Pincode'
+          AND CONSTRAINT_TYPE = 'CHECK'
+    ) THEN
+        ALTER TABLE `MST_ConstructionSite` DROP CHECK `CHK_Site_Pincode`;
+    END IF;
 
-    -- Verify existing data complies with new constraint (1-10 digits)
-    -- Report incompatible records
-    IF EXISTS (
-        SELECT 1
-        FROM dbo.MST_ConstructionSite
-        WHERE Pincode IS NOT NULL
-          AND (
-              DATALENGTH(TRIM(Pincode)) NOT BETWEEN 2 AND 20
-              OR TRIM(Pincode) COLLATE Latin1_General_100_BIN2 LIKE '%[^0-9]%'
-          )
-    )
-    BEGIN
-        -- Report incompatible records but do not fail - log them
-        SELECT SiteID, SiteName, Pincode
-        FROM dbo.MST_ConstructionSite
-        WHERE Pincode IS NOT NULL
-          AND (
-              DATALENGTH(TRIM(Pincode)) NOT BETWEEN 2 AND 20
-              OR TRIM(Pincode) COLLATE Latin1_General_100_BIN2 LIKE '%[^0-9]%'
-          );
-        -- Use PRINT instead of RAISERROR to avoid parameter issues
-        PRINT 'WARNING: Existing ConstructionSite records have incompatible Pincode values. Migration will proceed but constraint may fail on existing data.';
-    END
+    ALTER TABLE `MST_ConstructionSite`
+        ADD CONSTRAINT `CHK_Site_Pincode`
+        CHECK (`Pincode` IS NULL OR (CHAR_LENGTH(`Pincode`) BETWEEN 1 AND 10 AND `Pincode` NOT REGEXP '[^0-9]'));
+END
 
-    ALTER TABLE dbo.MST_ConstructionSite WITH CHECK ADD CONSTRAINT CHK_Site_Pincode CHECK (
-        DATALENGTH(Pincode) BETWEEN 2 AND 20
-        AND Pincode COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9]%'
-    );
-
-    COMMIT TRANSACTION;
-END TRY
-BEGIN CATCH
-    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-    THROW;
-END CATCH;
+CALL `_migration_001_pincode`();
+DROP PROCEDURE `_migration_001_pincode`;

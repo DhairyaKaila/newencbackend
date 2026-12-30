@@ -1,5 +1,6 @@
 using System.Data;
-using Microsoft.Data.SqlClient;
+using MySqlConnector;
+using ENC.API.Data;
 using ENC.API.Interfaces.Data;
 using ENC.API.Interfaces.Repositories;
 using ENC.API.Models.Master;
@@ -19,19 +20,19 @@ namespace ENC.API.Repositories.Master
         public async Task<StoredProcedureResult<int>> InsertAsync(int userId, string materialName, string? remark, string? category, bool isActive, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_MST_Material_Insert", sqlConnection)
+            using var command = new MySqlCommand("SP_MST_Material_Insert", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@MaterialName", SqlDbType.NVarChar, 200) { Value = materialName });
-            command.Parameters.Add(new SqlParameter("@Remark", SqlDbType.NVarChar, -1) { Value = (object?)remark ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@Category", SqlDbType.NVarChar, 100) { Value = (object?)category ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@IsActive", SqlDbType.Bit) { Value = isActive });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_MaterialName", MySqlDbType.VarChar, 200) { Value = materialName });
+            command.Parameters.Add(new MySqlParameter("p_Remark", MySqlDbType.Text) { Value = (object?)remark ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_Category", MySqlDbType.VarChar, 100) { Value = (object?)category ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_IsActive", MySqlDbType.Bool) { Value = isActive });
 
             try
             {
@@ -45,12 +46,12 @@ namespace ENC.API.Repositories.Master
                     Data = materialId
                 };
             }
-            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50003)
+            catch (MySqlException ex) when (EncDbErrors.InRange(ex, 50001, 50003))
             {
                 return new StoredProcedureResult<int>
                 {
                     Success = false,
-                    Message = ex.Message,
+                    Message = EncDbErrors.GetMessage(ex),
                     Data = 0
                 };
             }
@@ -59,20 +60,20 @@ namespace ENC.API.Repositories.Master
         public async Task<StoredProcedureResult<int>> UpdateAsync(int materialId, int userId, string materialName, string? remark, string? category, bool isActive, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_MST_Material_Update", sqlConnection)
+            using var command = new MySqlCommand("SP_MST_Material_Update", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@MaterialID", SqlDbType.Int) { Value = materialId });
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@MaterialName", SqlDbType.NVarChar, 200) { Value = materialName });
-            command.Parameters.Add(new SqlParameter("@Remark", SqlDbType.NVarChar, -1) { Value = (object?)remark ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@Category", SqlDbType.NVarChar, 100) { Value = (object?)category ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@IsActive", SqlDbType.Bit) { Value = isActive });
+            command.Parameters.Add(new MySqlParameter("p_MaterialID", MySqlDbType.Int32) { Value = materialId });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_MaterialName", MySqlDbType.VarChar, 200) { Value = materialName });
+            command.Parameters.Add(new MySqlParameter("p_Remark", MySqlDbType.Text) { Value = (object?)remark ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_Category", MySqlDbType.VarChar, 100) { Value = (object?)category ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_IsActive", MySqlDbType.Bool) { Value = isActive });
 
             try
             {
@@ -86,12 +87,12 @@ namespace ENC.API.Repositories.Master
                     Data = updatedId
                 };
             }
-            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50004)
+            catch (MySqlException ex) when (EncDbErrors.InRange(ex, 50001, 50004))
             {
                 return new StoredProcedureResult<int>
                 {
                     Success = false,
-                    Message = ex.Message,
+                    Message = EncDbErrors.GetMessage(ex),
                     Data = 0
                 };
             }
@@ -100,16 +101,16 @@ namespace ENC.API.Repositories.Master
         public async Task<StoredProcedureResult<int>> DeleteAsync(int materialId, int userId, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_MST_Material_Delete", sqlConnection)
+            using var command = new MySqlCommand("SP_MST_Material_Delete", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@MaterialID", SqlDbType.Int) { Value = materialId });
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_MaterialID", MySqlDbType.Int32) { Value = materialId });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
 
             try
             {
@@ -123,7 +124,7 @@ namespace ENC.API.Repositories.Master
                     Data = deletedId
                 };
             }
-            catch (SqlException ex) when (ex.Number == 50005)
+            catch (MySqlException ex) when (EncDbErrors.HasCode(ex, 50005))
             {
                 return new StoredProcedureResult<int>
                 {
@@ -132,12 +133,12 @@ namespace ENC.API.Repositories.Master
                     Data = 0
                 };
             }
-            catch (SqlException ex) when (ex.Number >= 50001 && ex.Number <= 50004)
+            catch (MySqlException ex) when (EncDbErrors.InRange(ex, 50001, 50004))
             {
                 return new StoredProcedureResult<int>
                 {
                     Success = false,
-                    Message = ex.Message,
+                    Message = EncDbErrors.GetMessage(ex),
                     Data = 0
                 };
             }
@@ -146,16 +147,16 @@ namespace ENC.API.Repositories.Master
         public async Task<IEnumerable<Material>> SelectAllAsync(int userId, int pageNumber, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_MST_Material_SelectAll_WithLimit", sqlConnection)
+            using var command = new MySqlCommand("SP_MST_Material_SelectAll_WithLimit", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@PageNumber", SqlDbType.Int) { Value = pageNumber });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_PageNumber", MySqlDbType.Int32) { Value = pageNumber });
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
             var materials = new List<Material>();
@@ -173,7 +174,7 @@ namespace ENC.API.Repositories.Master
                     ModifiedByUserID = reader.IsDBNull(reader.GetOrdinal("ModifiedByUserID")) ? null : reader.GetInt32(reader.GetOrdinal("ModifiedByUserID")),
                     CreatedDate = reader.IsDBNull(reader.GetOrdinal("CreatedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("CreatedDate")),
                     ModifiedDate = reader.IsDBNull(reader.GetOrdinal("ModifiedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("ModifiedDate")),
-                    TotalCount = reader.GetInt32(reader.GetOrdinal("TotalCount"))
+                    TotalCount = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("TotalCount")))
                 });
             }
 
@@ -183,17 +184,17 @@ namespace ENC.API.Repositories.Master
         public async Task<IEnumerable<Material>> SearchAsync(int userId, string searchText, int pageNumber, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_MST_Material_Search_WithLimit", sqlConnection)
+            using var command = new MySqlCommand("SP_MST_Material_Search_WithLimit", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@SearchText", SqlDbType.NVarChar, 200) { Value = searchText ?? string.Empty });
-            command.Parameters.Add(new SqlParameter("@PageNumber", SqlDbType.Int) { Value = pageNumber });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_SearchText", MySqlDbType.VarChar, 200) { Value = searchText ?? string.Empty });
+            command.Parameters.Add(new MySqlParameter("p_PageNumber", MySqlDbType.Int32) { Value = pageNumber });
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
             var materials = new List<Material>();
@@ -211,7 +212,7 @@ namespace ENC.API.Repositories.Master
                     ModifiedByUserID = reader.IsDBNull(reader.GetOrdinal("ModifiedByUserID")) ? null : reader.GetInt32(reader.GetOrdinal("ModifiedByUserID")),
                     CreatedDate = reader.IsDBNull(reader.GetOrdinal("CreatedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("CreatedDate")),
                     ModifiedDate = reader.IsDBNull(reader.GetOrdinal("ModifiedDate")) ? null : reader.GetDateTime(reader.GetOrdinal("ModifiedDate")),
-                    TotalCount = reader.GetInt32(reader.GetOrdinal("TotalCount"))
+                    TotalCount = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("TotalCount")))
                 });
             }
 
@@ -221,17 +222,17 @@ namespace ENC.API.Repositories.Master
         public async Task<(IEnumerable<DTOs.Common.MaterialListItem> Items, int TotalCount)> SelectListAsync(int userId, string? searchText, int pageNumber, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_MST_Material_SelectList_WithLimit", sqlConnection)
+            using var command = new MySqlCommand("SP_MST_Material_SelectList_WithLimit", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@UserID", SqlDbType.Int) { Value = userId });
-            command.Parameters.Add(new SqlParameter("@SearchText", SqlDbType.NVarChar, 200) { Value = (object?)searchText ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@PageNumber", SqlDbType.Int) { Value = pageNumber });
+            command.Parameters.Add(new MySqlParameter("p_UserID", MySqlDbType.Int32) { Value = userId });
+            command.Parameters.Add(new MySqlParameter("p_SearchText", MySqlDbType.VarChar, 200) { Value = (object?)searchText ?? DBNull.Value });
+            command.Parameters.Add(new MySqlParameter("p_PageNumber", MySqlDbType.Int32) { Value = pageNumber });
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
             var items = new List<DTOs.Common.MaterialListItem>();
@@ -239,7 +240,7 @@ namespace ENC.API.Repositories.Master
 
             while (await reader.ReadAsync(cancellationToken))
             {
-                totalCount = reader.GetInt32(reader.GetOrdinal("TotalCount"));
+                totalCount = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("TotalCount")));
                 items.Add(new DTOs.Common.MaterialListItem(
                     reader.GetInt32(reader.GetOrdinal("MaterialID")),
                     reader.GetString(reader.GetOrdinal("MaterialName"))

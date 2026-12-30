@@ -1,34 +1,30 @@
-CREATE OR ALTER PROCEDURE dbo.SP_MST_ConstructionSite_Delete
-    @SiteID INT,
-    @UserID INT
-AS
+DROP PROCEDURE IF EXISTS `SP_MST_ConstructionSite_Delete`;
+CREATE PROCEDURE `SP_MST_ConstructionSite_Delete`(
+    p_SiteID INT,
+    p_UserID INT
+)
 BEGIN
-    SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
-        THROW 50001, 'Invalid or inactive user.', 1;
-    BEGIN TRY
-        BEGIN TRANSACTION;
+    IF NOT EXISTS (SELECT 1 FROM `SEC_User` WHERE `UserID` = p_UserID AND `IsActive` = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50001|Invalid or inactive user.';
+    END IF;
 
-        DELETE FROM dbo.OPE_MaterialReceipt WHERE SiteID = @SiteID;
-        DELETE FROM dbo.OPE_MaterialConsumption WHERE SiteID = @SiteID;
-        DELETE FROM dbo.OPE_MaterialTransfer WHERE FromSiteID = @SiteID OR ToSiteID = @SiteID;
-        DELETE FROM dbo.OPE_ICJ WHERE SiteID = @SiteID;
+    IF NOT EXISTS (SELECT 1 FROM `MST_ConstructionSite` WHERE `SiteID` = p_SiteID AND `CreatedByUserID` = p_UserID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50010|Site not found or access denied.';
+    END IF;
 
-        DELETE FROM dbo.MST_ConstructionSite WHERE SiteID = @SiteID AND CreatedByUserID = @UserID;
-        IF @@ROWCOUNT = 0
-        BEGIN
-            ROLLBACK TRANSACTION;
-            THROW 50010, 'Site not found or access denied.', 1;
-        END
+    START TRANSACTION;
 
-        COMMIT TRANSACTION;
-        SELECT CAST(1 AS BIT) AS Success, 'Site deleted successfully.' AS Message, @SiteID AS SiteID;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0
-            ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50011, 'Site is already in use and cannot be deleted.', 1;
-        THROW;
-    END CATCH;
-END;
+    DELETE FROM `OPE_MaterialReceipt` WHERE `SiteID` = p_SiteID;
+    DELETE FROM `OPE_MaterialConsumption` WHERE `SiteID` = p_SiteID;
+    DELETE FROM `OPE_MaterialTransfer` WHERE `FromSiteID` = p_SiteID OR `ToSiteID` = p_SiteID;
+    DELETE FROM `OPE_ICJ` WHERE `SiteID` = p_SiteID;
+
+    DELETE FROM `MST_ConstructionSite` WHERE `SiteID` = p_SiteID AND `CreatedByUserID` = p_UserID;
+    IF ROW_COUNT() = 0 THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50010|Site not found or access denied.';
+    END IF;
+
+    COMMIT;
+    SELECT p_SiteID AS `SiteID`, 'Site deleted successfully.' AS `Message`, 1 AS `Success`;
+END

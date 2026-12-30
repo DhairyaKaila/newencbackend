@@ -1,23 +1,19 @@
-CREATE OR ALTER PROCEDURE dbo.SP_OPE_MaterialReceipt_Delete
-    @ReceiptID INT,
-    @UserID INT,
-    @SiteID INT
-AS
+DROP PROCEDURE IF EXISTS `SP_OPE_MaterialReceipt_Delete`;
+CREATE PROCEDURE `SP_OPE_MaterialReceipt_Delete`(
+    p_ReceiptID INT,
+    p_UserID INT,
+    p_SiteID INT
+)
 BEGIN
-    SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1 AND Role = N'Admin')
-        THROW 50001, 'Invalid or inactive admin.', 1;
-    IF NOT EXISTS (SELECT 1 FROM dbo.MST_ConstructionSite WHERE SiteID = @SiteID AND CreatedByUserID = @UserID)
-        THROW 50002, 'Invalid site or access denied.', 1;
-    BEGIN TRY
-        DELETE FROM dbo.OPE_MaterialReceipt WHERE ReceiptID = @ReceiptID AND SiteID = @SiteID AND CreatedByUserID = @UserID;
-        IF @@ROWCOUNT = 0
-            THROW 50014, 'Receipt not found or access denied.', 1;
-        SELECT CAST(1 AS BIT) AS Success, 'Material receipt deleted successfully.' AS Message, @ReceiptID AS ReceiptID;
-    END TRY
-    BEGIN CATCH
-        IF ERROR_NUMBER() = 547
-            THROW 50015, 'Material receipt is already in use.', 1;
-        THROW;
-    END CATCH;
-END;
+    IF NOT EXISTS (SELECT 1 FROM `SEC_User` WHERE `UserID` = p_UserID AND `IsActive` = 1 AND `Role` = 'Admin') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50001|Invalid or inactive admin.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM `MST_ConstructionSite` WHERE `SiteID` = p_SiteID AND `CreatedByUserID` = p_UserID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50002|Invalid site or access denied.';
+    END IF;
+    DELETE FROM `OPE_MaterialReceipt` WHERE `ReceiptID` = p_ReceiptID AND `SiteID` = p_SiteID AND `CreatedByUserID` = p_UserID;
+    IF ROW_COUNT() = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50014|Receipt not found or access denied.';
+    END IF;
+    SELECT p_ReceiptID AS `ReceiptID`, 'Material receipt deleted successfully.' AS `Message`, 1 AS `Success`;
+END

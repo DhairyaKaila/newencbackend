@@ -1,41 +1,34 @@
-CREATE OR ALTER PROCEDURE dbo.SP_MST_Material_Delete
-    @MaterialID INT,
-    @UserID INT
-AS
+DROP PROCEDURE IF EXISTS `SP_MST_Material_Delete`;
+CREATE PROCEDURE `SP_MST_Material_Delete`(
+    p_MaterialID INT,
+    p_UserID INT
+)
 BEGIN
-    SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
-        THROW 50001, 'Invalid or inactive user.', 1;
-    BEGIN TRY
-        BEGIN TRANSACTION;
+    IF NOT EXISTS (SELECT 1 FROM `SEC_User` WHERE `UserID` = p_UserID AND `IsActive` = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50001|Invalid or inactive user.';
+    END IF;
 
-        IF EXISTS (SELECT 1 FROM dbo.OPE_MaterialReceipt WHERE MaterialID = @MaterialID)
-        BEGIN
-            ROLLBACK TRANSACTION;
-            THROW 50005, 'Material is already in use and cannot be deleted.', 1;
-        END
+    IF NOT EXISTS (SELECT 1 FROM `MST_Material` WHERE `MaterialID` = p_MaterialID AND `CreatedByUserID` = p_UserID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50004|Material not found or access denied.';
+    END IF;
 
-        DELETE FROM dbo.OPE_MaterialReceipt WHERE MaterialID = @MaterialID;
-        DELETE FROM dbo.OPE_MaterialConsumption WHERE MaterialID = @MaterialID;
-        DELETE FROM dbo.OPE_ICJ WHERE MaterialID = @MaterialID;
-        DELETE FROM dbo.OPE_MaterialTransfer WHERE MaterialID = @MaterialID;
+    IF EXISTS (SELECT 1 FROM `OPE_MaterialReceipt` WHERE `MaterialID` = p_MaterialID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50005|Material is already in use and cannot be deleted.';
+    END IF;
 
-        DELETE FROM dbo.MST_Material
-        WHERE MaterialID = @MaterialID AND CreatedByUserID = @UserID;
-        IF @@ROWCOUNT = 0
-        BEGIN
-            ROLLBACK TRANSACTION;
-            THROW 50004, 'Material not found or access denied.', 1;
-        END
+    START TRANSACTION;
 
-        COMMIT TRANSACTION;
-        SELECT CAST(1 AS BIT) AS Success, 'Material deleted successfully.' AS Message, @MaterialID AS MaterialID;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0
-            ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50005, 'Material is already in use and cannot be deleted.', 1;
-        THROW;
-    END CATCH;
-END;
+    DELETE FROM `OPE_MaterialReceipt` WHERE `MaterialID` = p_MaterialID;
+    DELETE FROM `OPE_MaterialConsumption` WHERE `MaterialID` = p_MaterialID;
+    DELETE FROM `OPE_ICJ` WHERE `MaterialID` = p_MaterialID;
+    DELETE FROM `OPE_MaterialTransfer` WHERE `MaterialID` = p_MaterialID;
+
+    DELETE FROM `MST_Material` WHERE `MaterialID` = p_MaterialID AND `CreatedByUserID` = p_UserID;
+    IF ROW_COUNT() = 0 THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50004|Material not found or access denied.';
+    END IF;
+
+    COMMIT;
+    SELECT p_MaterialID AS `MaterialID`, 'Material deleted successfully.' AS `Message`, 1 AS `Success`;
+END

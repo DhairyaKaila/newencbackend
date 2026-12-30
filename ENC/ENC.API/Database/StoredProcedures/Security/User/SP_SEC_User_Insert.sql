@@ -1,64 +1,57 @@
-CREATE OR ALTER PROCEDURE dbo.SP_SEC_User_Insert
-    @Username NVARCHAR(50),
-    @PasswordHash NVARCHAR(255),
-    @FullName NVARCHAR(100),
-    @Email NVARCHAR(100),
-    @Mobile NVARCHAR(20)
-AS
+DROP PROCEDURE IF EXISTS `SP_SEC_User_Insert`;
+CREATE PROCEDURE `SP_SEC_User_Insert`(
+    p_Username VARCHAR(50),
+    p_PasswordHash VARCHAR(255),
+    p_FullName VARCHAR(100),
+    p_Email VARCHAR(100),
+    p_Mobile VARCHAR(20)
+)
 BEGIN
-    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1 FROM `SEC_User`
+        WHERE `Username` = p_Username
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50001|Username already exists.';
+    END IF;
 
     IF EXISTS (
-        SELECT 1 FROM dbo.SEC_User
-        WHERE Username = @Username
-    )
-    BEGIN
-        THROW 50001, 'Username already exists.', 1;
-    END;
+        SELECT 1 FROM `SEC_User`
+        WHERE `Email` = p_Email
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50002|Email already exists.';
+    END IF;
 
     IF EXISTS (
-        SELECT 1 FROM dbo.SEC_User
-        WHERE Email = @Email
-    )
-    BEGIN
-        THROW 50002, 'Email already exists.', 1;
-    END;
+        SELECT 1 FROM `SEC_User`
+        WHERE `Mobile` = p_Mobile
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50003|Mobile number already exists.';
+    END IF;
 
-    IF EXISTS (
-        SELECT 1 FROM dbo.SEC_User
-        WHERE Mobile = @Mobile
-    )
-    BEGIN
-        THROW 50003, 'Mobile number already exists.', 1;
-    END;
-
-    INSERT INTO dbo.SEC_User
+    INSERT INTO `SEC_User`
     (
-        Username,
-        PasswordHash,
-        FullName,
-        Email,
-        Mobile,
-        Role,
-        IsActive,
-        CreatedDate,
-        ModifiedDate
+        `Username`,
+        `PasswordHash`,
+        `FullName`,
+        `Email`,
+        `Mobile`,
+        `Role`,
+        `IsActive`,
+        `CreatedDate`,
+        `ModifiedDate`
     )
     VALUES
     (
-        @Username,
-        @PasswordHash,
-        @FullName,
-        @Email,
-        @Mobile,
-        N'Admin',
+        p_Username,
+        p_PasswordHash,
+        p_FullName,
+        p_Email,
+        p_Mobile,
+        'Admin',
         1,
-        SYSDATETIME(),
-        SYSDATETIME()
+        NOW(6),
+        NOW(6)
     );
 
-    SELECT
-        CAST(1 AS BIT) AS Success,
-        'User registered successfully.' AS Message,
-        CAST(SCOPE_IDENTITY() AS INT) AS UserID;
-END;
+    SELECT CAST(LAST_INSERT_ID() AS SIGNED) AS `UserID`, 'User registered successfully.' AS `Message`, 1 AS `Success`;
+END

@@ -1,6 +1,7 @@
 using System.Data;
-using Microsoft.Data.SqlClient;
+using MySqlConnector;
 using Dapper;
+using ENC.API.Data;
 using ENC.API.Interfaces.Data;
 using ENC.API.Interfaces.Repositories;
 using ENC.API.Models.Security;
@@ -19,44 +20,44 @@ namespace ENC.API.Repositories.Security
         public async Task<int> InsertAsync(string username, string passwordHash, string fullName, string email, string mobile, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_SEC_User_Insert", sqlConnection)
+            using var command = new MySqlCommand("SP_SEC_User_Insert", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@Username", SqlDbType.NVarChar, 50) { Value = username });
-            command.Parameters.Add(new SqlParameter("@PasswordHash", SqlDbType.NVarChar, 255) { Value = passwordHash });
-            command.Parameters.Add(new SqlParameter("@FullName", SqlDbType.NVarChar, 100) { Value = fullName });
-            command.Parameters.Add(new SqlParameter("@Email", SqlDbType.NVarChar, 100) { Value = email });
-            command.Parameters.Add(new SqlParameter("@Mobile", SqlDbType.NVarChar, 20) { Value = mobile });
+            command.Parameters.Add(new MySqlParameter("p_Username", MySqlDbType.VarChar, 50) { Value = username });
+            command.Parameters.Add(new MySqlParameter("p_PasswordHash", MySqlDbType.VarChar, 255) { Value = passwordHash });
+            command.Parameters.Add(new MySqlParameter("p_FullName", MySqlDbType.VarChar, 100) { Value = fullName });
+            command.Parameters.Add(new MySqlParameter("p_Email", MySqlDbType.VarChar, 100) { Value = email });
+            command.Parameters.Add(new MySqlParameter("p_Mobile", MySqlDbType.VarChar, 20) { Value = mobile });
 
             try
             {
                 var result = await command.ExecuteScalarAsync(cancellationToken);
                 return result != null && result != DBNull.Value ? Convert.ToInt32(result) : 0;
             }
-            catch (SqlException ex) when (ex.Number == 50001 || ex.Number == 50002 || ex.Number == 50003)
+            catch (MySqlException ex) when (EncDbErrors.InRange(ex, 50001, 50003))
             {
                 // Unique constraint violations (username, email, mobile)
-                throw new InvalidOperationException(ex.Message, ex);
+                throw new InvalidOperationException(EncDbErrors.GetMessage(ex), ex);
             }
         }
 
         public async Task<User?> LoginAsync(string loginIdentifier, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_SEC_User_Login", sqlConnection)
+            using var command = new MySqlCommand("SP_SEC_User_Login", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@LoginIdentifier", SqlDbType.NVarChar, 100) { Value = loginIdentifier });
+            command.Parameters.Add(new MySqlParameter("p_LoginIdentifier", MySqlDbType.VarChar, 100) { Value = loginIdentifier });
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
@@ -81,15 +82,15 @@ namespace ENC.API.Repositories.Security
         public async Task<User?> GetByUsernameAsync(string username, CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
-            using var command = new SqlCommand("dbo.SP_SEC_User_SelectByUsername", sqlConnection)
+            using var command = new MySqlCommand("SP_SEC_User_SelectByUsername", sqlConnection)
             {
                 CommandType = CommandType.StoredProcedure,
                 CommandTimeout = 30
             };
 
-            command.Parameters.Add(new SqlParameter("@Username", SqlDbType.NVarChar, 50) { Value = username });
+            command.Parameters.Add(new MySqlParameter("p_Username", MySqlDbType.VarChar, 50) { Value = username });
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
@@ -114,21 +115,21 @@ namespace ENC.API.Repositories.Security
         public async Task<bool> AdminExistsAsync(CancellationToken cancellationToken = default)
         {
             using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
 
             const string query = @"
                 SELECT CASE WHEN EXISTS (
-                    SELECT 1 FROM dbo.SEC_User WHERE Role = 'Admin' AND IsActive = 1
+                    SELECT 1 FROM SEC_User WHERE Role = 'Admin' AND IsActive = 1
                 ) THEN 1 ELSE 0 END";
 
-            using var command = new SqlCommand(query, sqlConnection)
+            using var command = new MySqlCommand(query, sqlConnection)
             {
                 CommandType = CommandType.Text,
                 CommandTimeout = 10
             };
 
             var result = await command.ExecuteScalarAsync(cancellationToken);
-            return result is int count && count > 0;
+            return result != null && result != DBNull.Value && Convert.ToInt32(result) > 0;
         }
     }
 }

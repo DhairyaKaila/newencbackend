@@ -1,38 +1,32 @@
-CREATE OR ALTER PROCEDURE dbo.SP_MST_Vendor_Delete
-    @VendorID INT,
-    @UserID INT
-AS
+DROP PROCEDURE IF EXISTS `SP_MST_Vendor_Delete`;
+CREATE PROCEDURE `SP_MST_Vendor_Delete`(
+    p_VendorID INT,
+    p_UserID INT
+)
 BEGIN
-    SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM dbo.SEC_User WHERE UserID = @UserID AND IsActive = 1)
-        THROW 50001, 'Invalid or inactive user.', 1;
-    BEGIN TRY
-        BEGIN TRANSACTION;
+    IF NOT EXISTS (SELECT 1 FROM `SEC_User` WHERE `UserID` = p_UserID AND `IsActive` = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50001|Invalid or inactive user.';
+    END IF;
 
-        IF EXISTS (SELECT 1 FROM dbo.OPE_MaterialReceipt WHERE VendorID = @VendorID)
-        BEGIN
-            ROLLBACK TRANSACTION;
-            THROW 50026, 'Vendor is in use and cannot be deleted.', 1;
-        END
+    IF NOT EXISTS (SELECT 1 FROM `MST_Vendor` WHERE `VendorID` = p_VendorID AND `CreatedByUserID` = p_UserID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50024|Vendor not found or access denied.';
+    END IF;
 
-        DELETE FROM dbo.OPE_MaterialReceipt WHERE VendorID = @VendorID;
-        DELETE FROM dbo.OPE_VendorPayment WHERE VendorID = @VendorID;
+    IF EXISTS (SELECT 1 FROM `OPE_MaterialReceipt` WHERE `VendorID` = p_VendorID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50026|Vendor is in use and cannot be deleted.';
+    END IF;
 
-        DELETE FROM dbo.MST_Vendor WHERE VendorID = @VendorID AND CreatedByUserID = @UserID;
-        IF @@ROWCOUNT = 0
-        BEGIN
-            ROLLBACK TRANSACTION;
-            THROW 50024, 'Vendor not found or access denied.', 1;
-        END
+    START TRANSACTION;
 
-        COMMIT TRANSACTION;
-        SELECT CAST(1 AS BIT) AS Success, 'Vendor deleted successfully.' AS Message, @VendorID AS VendorID;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0
-            ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50026, 'Vendor is in use and cannot be deleted.', 1;
-        THROW;
-    END CATCH;
-END;
+    DELETE FROM `OPE_MaterialReceipt` WHERE `VendorID` = p_VendorID;
+    DELETE FROM `OPE_VendorPayment` WHERE `VendorID` = p_VendorID;
+
+    DELETE FROM `MST_Vendor` WHERE `VendorID` = p_VendorID AND `CreatedByUserID` = p_UserID;
+    IF ROW_COUNT() = 0 THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50024|Vendor not found or access denied.';
+    END IF;
+
+    COMMIT;
+    SELECT p_VendorID AS `VendorID`, 'Vendor deleted successfully.' AS `Message`, 1 AS `Success`;
+END

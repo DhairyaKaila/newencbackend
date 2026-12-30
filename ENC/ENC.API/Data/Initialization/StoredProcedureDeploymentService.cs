@@ -1,6 +1,6 @@
 using System.Data;
 using System.Text.RegularExpressions;
-using Microsoft.Data.SqlClient;
+using MySqlConnector;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ENC.API.Configurations;
@@ -14,6 +14,7 @@ namespace ENC.API.Data.Initialization
         private readonly ILogger<StoredProcedureDeploymentService> _logger;
         private readonly DatabaseInitializationOptions _options;
         private readonly string _storedProceduresPath;
+        private readonly string _triggersPath;
         private readonly IWebHostEnvironment _environment;
 
         // Expected stored procedure names for verification
@@ -25,7 +26,7 @@ namespace ENC.API.Data.Initialization
             "SP_MST_ConstructionSite_Delete",
             "SP_MST_ConstructionSite_SelectAll_WithLimit",
             "SP_MST_ConstructionSite_Search_WithLimit",
-            
+
             // Material (6)
             "SP_MST_Material_Insert",
             "SP_MST_Material_Update",
@@ -33,7 +34,7 @@ namespace ENC.API.Data.Initialization
             "SP_MST_Material_SelectAll_WithLimit",
             "SP_MST_Material_Search_WithLimit",
             "SP_MST_Material_SelectList_WithLimit",
-            
+
             // Unit (6)
             "SP_MST_Unit_Insert",
             "SP_MST_Unit_Update",
@@ -41,7 +42,7 @@ namespace ENC.API.Data.Initialization
             "SP_MST_Unit_SelectAll_WithLimit",
             "SP_MST_Unit_Search_WithLimit",
             "SP_MST_Unit_SelectList_WithLimit",
-            
+
             // Vendor (6)
             "SP_MST_Vendor_Insert",
             "SP_MST_Vendor_Update",
@@ -49,8 +50,8 @@ namespace ENC.API.Data.Initialization
             "SP_MST_Vendor_SelectAll_WithLimit",
             "SP_MST_Vendor_Search_WithLimit",
             "SP_MST_Vendor_SelectList_WithLimit",
-            
-            // Material Receipt (6)
+
+            // Material Receipt (7)
             "SP_OPE_MaterialReceipt_Insert",
             "SP_OPE_MaterialReceipt_Update",
             "SP_OPE_MaterialReceipt_Delete",
@@ -63,7 +64,7 @@ namespace ENC.API.Data.Initialization
             "SP_analysis_sitetotal",
             "SP_analysis_sitevendortotal",
             "SP_analysis_vendorwise",
-            
+
             // User Authentication (3)
             "SP_SEC_User_Insert",
             "SP_SEC_User_Login",
@@ -81,6 +82,7 @@ namespace ENC.API.Data.Initialization
             _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
             _environment = environment ?? throw new ArgumentNullException(nameof(environment));
             _storedProceduresPath = Path.Combine(_environment.ContentRootPath, "Database", "StoredProcedures");
+            _triggersPath = Path.Combine(_environment.ContentRootPath, "Database", "Triggers");
         }
 
         public async Task DeployAsync(CancellationToken cancellationToken = default)
@@ -101,7 +103,7 @@ namespace ENC.API.Data.Initialization
             if (sqlFiles.Count != ExpectedStoredProcedures.Length)
             {
                 _logger.LogWarning("Expected {Expected} stored procedure files but found {Actual}. " +
-                    "This may indicate missing or extra files.", 
+                    "This may indicate missing or extra files.",
                     ExpectedStoredProcedures.Length, sqlFiles.Count);
             }
 
@@ -123,6 +125,48 @@ namespace ENC.API.Data.Initialization
 
             // Verify deployment
             await VerifyDeploymentAsync(cancellationToken);
+
+            // Deploy triggers (idempotent; runs even when schema initialization is skipped)
+            await DeployTriggersAsync(cancellationToken);
+        }
+
+        private async Task DeployTriggersAsync(CancellationToken cancellationToken)
+        {
+            if (!Directory.Exists(_triggersPath))
+            {
+                _logger.LogWarning("Triggers directory not found: {Path}", _triggersPath);
+                return;
+            }
+
+            var triggerFiles = Directory.GetFiles(_triggersPath, "*.sql", SearchOption.TopDirectoryOnly)
+                .OrderBy(f => Path.GetFileName(f))
+                .ToList();
+
+            _logger.LogInformation("Found {Count} trigger SQL files", triggerFiles.Count);
+
+            foreach (var file in triggerFiles)
+            {
+                var content = await File.ReadAllTextAsync(file, cancellationToken);
+                var fileName = Path.GetFileName(file);
+
+                using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
+                using var command = new MySqlCommand(content, connection)
+                {
+                    CommandType = CommandType.Text,
+                    CommandTimeout = 120
+                };
+
+                try
+                {
+                    await command.ExecuteNonQueryAsync(cancellationToken);
+                    _logger.LogDebug("Successfully deployed triggers from: {FileName}", fileName);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to deploy triggers from {FileName}: {Error}", fileName, ex.Message);
+                    throw;
+                }
+            }
         }
 
         private List<string> DiscoverSqlFiles()
@@ -145,18 +189,10 @@ namespace ENC.API.Data.Initialization
             var content = await File.ReadAllTextAsync(filePath, cancellationToken);
             var fileName = Path.GetFileName(filePath);
 
-            // Check for CREATE OR ALTER PROCEDURE
-            if (!content.Contains("CREATE OR ALTER PROCEDURE", StringComparison.OrdinalIgnoreCase) &&
-                !content.Contains("CREATE PROCEDURE", StringComparison.OrdinalIgnoreCase))
+            // Check for CREATE PROCEDURE
+            if (!content.Contains("CREATE PROCEDURE", StringComparison.OrdinalIgnoreCase))
             {
                 _logger.LogWarning("File {FileName} does not contain CREATE PROCEDURE statement", fileName);
-            }
-
-            // Check for unexpected GO statements (should be handled by executor)
-            var goCount = Regex.Matches(content, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase).Count;
-            if (goCount > 0)
-            {
-                _logger.LogDebug("File {FileName} contains {Count} GO statements (will be split during execution)", fileName, goCount);
             }
 
             // Check for USE statements
@@ -166,17 +202,17 @@ namespace ENC.API.Data.Initialization
             }
 
             // Verify exactly one procedure definition
-            var createMatches = Regex.Matches(content, @"CREATE\s+(OR\s+ALTER\s+)?PROCEDURE", RegexOptions.IgnoreCase);
+            var createMatches = Regex.Matches(content, @"CREATE\s+PROCEDURE", RegexOptions.IgnoreCase);
             if (createMatches.Count != 1)
             {
                 _logger.LogWarning("File {FileName} contains {Count} CREATE PROCEDURE statements (expected 1)", fileName, createMatches.Count);
             }
 
             // Extract procedure name for verification
-            var procNameMatch = Regex.Match(content, @"CREATE\s+(?:OR\s+ALTER\s+)?PROCEDURE\s+(\[?\w+\]?\.)?\[?(\w+)\]?", RegexOptions.IgnoreCase);
+            var procNameMatch = Regex.Match(content, @"CREATE\s+PROCEDURE\s+`?(\w+)`?", RegexOptions.IgnoreCase);
             if (procNameMatch.Success)
             {
-                var procName = procNameMatch.Groups[2].Value;
+                var procName = procNameMatch.Groups[1].Value;
                 if (!ExpectedStoredProcedures.Contains(procName))
                 {
                     _logger.LogWarning("File {FileName} contains unexpected procedure name: {ProcName}", fileName, procName);
@@ -191,32 +227,22 @@ namespace ENC.API.Data.Initialization
 
             _logger.LogDebug("Deploying stored procedure from: {FileName}", fileName);
 
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
 
-            // Split by GO and execute each batch
-            var batches = SplitScriptByGo(content);
+            // Each file contains DROP PROCEDURE IF EXISTS + CREATE PROCEDURE,
+            // executed as a single multi-statement command (no GO separators in MySQL).
+            using var command = new MySqlCommand(content, connection);
+            command.CommandType = CommandType.Text;
+            command.CommandTimeout = 120;
 
-            foreach (var batch in batches)
+            try
             {
-                if (string.IsNullOrWhiteSpace(batch))
-                {
-                    continue;
-                }
-
-                using var command = new SqlCommand(batch, sqlConnection);
-                command.CommandType = CommandType.Text;
-                command.CommandTimeout = 120;
-
-                try
-                {
-                    await command.ExecuteNonQueryAsync(cancellationToken);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Failed to deploy stored procedure from {FileName}: {Error}", fileName, ex.Message);
-                    throw;
-                }
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to deploy stored procedure from {FileName}: {Error}", fileName, ex.Message);
+                throw;
             }
 
             _logger.LogDebug("Successfully deployed: {FileName}", fileName);
@@ -226,8 +252,7 @@ namespace ENC.API.Data.Initialization
         {
             _logger.LogDebug("Verifying stored procedure deployment");
 
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
 
             var missingProcedures = new List<string>();
 
@@ -235,18 +260,18 @@ namespace ENC.API.Data.Initialization
             {
                 var checkScript = @"
                     SELECT COUNT(*) FROM INFORMATION_SCHEMA.ROUTINES
-                    WHERE ROUTINE_SCHEMA = 'dbo' 
+                    WHERE ROUTINE_SCHEMA = DATABASE()
                     AND ROUTINE_NAME = @ProcName
                     AND ROUTINE_TYPE = 'PROCEDURE'";
 
-                using var command = new SqlCommand(checkScript, sqlConnection);
+                using var command = new MySqlCommand(checkScript, connection);
                 command.CommandType = CommandType.Text;
                 command.Parameters.AddWithValue("@ProcName", expectedProc);
 
                 try
                 {
                     var result = await command.ExecuteScalarAsync(cancellationToken);
-                    if (result is int count && count == 0)
+                    if (Convert.ToInt32(result ?? 0) == 0)
                     {
                         missingProcedures.Add(expectedProc);
                     }
@@ -260,44 +285,13 @@ namespace ENC.API.Data.Initialization
 
             if (missingProcedures.Count > 0)
             {
-                _logger.LogError("Missing {Count} stored procedures after deployment: {Procedures}", 
+                _logger.LogError("Missing {Count} stored procedures after deployment: {Procedures}",
                     missingProcedures.Count, string.Join(", ", missingProcedures));
                 throw new InvalidOperationException(
                     $"Stored procedure deployment incomplete. Missing: {string.Join(", ", missingProcedures)}");
             }
 
             _logger.LogInformation("All {Count} expected stored procedures verified successfully", ExpectedStoredProcedures.Length);
-        }
-
-        private static List<string> SplitScriptByGo(string script)
-        {
-            var batches = new List<string>();
-            var lines = script.Split(new[] { '\r', '\n' }, StringSplitOptions.None);
-            var currentBatch = new List<string>();
-
-            foreach (var line in lines)
-            {
-                var trimmed = line.Trim();
-                if (string.Equals(trimmed, "GO", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (currentBatch.Count > 0)
-                    {
-                        batches.Add(string.Join("\n", currentBatch));
-                        currentBatch.Clear();
-                    }
-                }
-                else
-                {
-                    currentBatch.Add(line);
-                }
-            }
-
-            if (currentBatch.Count > 0)
-            {
-                batches.Add(string.Join("\n", currentBatch));
-            }
-
-            return batches;
         }
     }
 }

@@ -1,5 +1,5 @@
 using System.Data;
-using Microsoft.Data.SqlClient;
+using MySqlConnector;
 using Microsoft.Extensions.Logging;
 using ENC.API.Interfaces.Data;
 using ENC.API.Interfaces.Services;
@@ -61,18 +61,24 @@ namespace ENC.API.Services.Health
             "SP_OPE_MaterialReceipt_Delete",
             "SP_OPE_MaterialReceipt_SelectAll_WithLimit",
             "SP_OPE_MaterialReceipt_Search_WithLimit",
+            "SP_OPE_MaterialReceipt_SelectById",
+            "SP_OPE_MaterialReceipt_SelectByIds",
             "SP_analysis_sitetotal",
             "SP_analysis_sitevendortotal",
             "SP_analysis_vendorwise",
             "SP_SEC_User_Insert",
-            "SP_SEC_User_Login"
+            "SP_SEC_User_Login",
+            "SP_SEC_User_SelectByUsername"
         };
 
         // Expected migrations
         private static readonly string[] ExpectedMigrations = new[]
         {
             "001_UpdateConstructionSitePincodeConstraint",
-            "002_AddMaterialReceiptReceivedByPerson"
+            "002_AddMaterialReceiptReceivedByPerson",
+            "003_AddRemarksToVendorAndSite",
+            "004_DropMaterialReceiptNumberAndDate",
+            "005_EnsureMaterialReceiptColumns"
         };
 
         public DatabaseHealthCheckService(IDbConnectionFactory connectionFactory, ILogger<DatabaseHealthCheckService> logger)
@@ -175,12 +181,12 @@ namespace ENC.API.Services.Health
                 SELECT TABLE_NAME 
                 FROM INFORMATION_SCHEMA.TABLES 
                 WHERE TABLE_TYPE = 'BASE TABLE' 
-                AND TABLE_SCHEMA = 'dbo'
+                AND TABLE_SCHEMA = DATABASE()
                 ORDER BY TABLE_NAME";
 
-            // Use SqlCommand directly since our factory returns SqlConnection
-            var sqlConnection = (SqlConnection)connection;
-            using var command = new SqlCommand(query, sqlConnection);
+            // Use MySqlCommand directly since our factory returns MySqlConnection
+            var sqlConnection = (MySqlConnection)connection;
+            using var command = new MySqlCommand(query, sqlConnection);
             command.CommandType = CommandType.Text;
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -205,12 +211,12 @@ namespace ENC.API.Services.Health
             const string query = @"
                 SELECT ROUTINE_NAME 
                 FROM INFORMATION_SCHEMA.ROUTINES 
-                WHERE ROUTINE_SCHEMA = 'dbo' 
+                WHERE ROUTINE_SCHEMA = DATABASE() 
                 AND ROUTINE_TYPE = 'PROCEDURE'
                 ORDER BY ROUTINE_NAME";
 
-            var sqlConnection = (SqlConnection)connection;
-            using var command = new SqlCommand(query, sqlConnection);
+            var sqlConnection = (MySqlConnection)connection;
+            using var command = new MySqlCommand(query, sqlConnection);
             command.CommandType = CommandType.Text;
 
             using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -230,24 +236,24 @@ namespace ENC.API.Services.Health
             
             const string query = @"
                 SELECT MigrationName 
-                FROM dbo.__SchemaMigrations 
+                FROM __SchemaMigrations 
                 ORDER BY MigrationID";
 
-            var sqlConnection = (SqlConnection)connection;
+            var sqlConnection = (MySqlConnection)connection;
             
             // Check if migration table exists first
             var tableCheckQuery = @"
                 SELECT CASE WHEN EXISTS (
                     SELECT 1 FROM INFORMATION_SCHEMA.TABLES 
-                    WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = '__SchemaMigrations'
+                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '__SchemaMigrations'
                 ) THEN 1 ELSE 0 END";
             
-            using var checkCmd = new SqlCommand(tableCheckQuery, sqlConnection);
+            using var checkCmd = new MySqlCommand(tableCheckQuery, sqlConnection);
             var tableExists = await checkCmd.ExecuteScalarAsync(cancellationToken);
             
-            if (tableExists is int exists && exists == 1)
+            if (tableExists != null && tableExists != DBNull.Value && Convert.ToInt32(tableExists) == 1)
             {
-                using var command = new SqlCommand(query, sqlConnection);
+                using var command = new MySqlCommand(query, sqlConnection);
                 command.CommandType = CommandType.Text;
 
                 using var reader = await command.ExecuteReaderAsync(cancellationToken);

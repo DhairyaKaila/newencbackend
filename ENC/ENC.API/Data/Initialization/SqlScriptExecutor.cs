@@ -1,5 +1,5 @@
 using System.Data;
-using Microsoft.Data.SqlClient;
+using MySqlConnector;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ENC.API.Configurations;
@@ -30,9 +30,8 @@ namespace ENC.API.Data.Initialization
                 return;
             }
 
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
-            using var command = new SqlCommand(script, sqlConnection);
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
+            using var command = new MySqlCommand(script, connection);
             command.CommandType = CommandType.Text;
             command.CommandTimeout = _options.CommandTimeoutSeconds;
 
@@ -52,32 +51,15 @@ namespace ENC.API.Data.Initialization
 
         public async Task ExecuteScriptWithBatchesAsync(string script, CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(script))
-            {
-                return;
-            }
-
-            // Split script by GO statements (case-insensitive, at start of line)
-            var batches = SplitScriptByGo(script);
-            
-            _logger.LogDebug("Executing SQL script in {Count} batches", batches.Count);
-
-            foreach (var batch in batches)
-            {
-                if (string.IsNullOrWhiteSpace(batch))
-                {
-                    continue;
-                }
-
-                await ExecuteScriptAsync(batch, cancellationToken);
-            }
+            // MySQL scripts are executed as a single multi-statement command;
+            // GO batch separators are a SQL Server/SSMS concept and are not used.
+            await ExecuteScriptAsync(script, cancellationToken);
         }
 
         public async Task<T> ExecuteScalarAsync<T>(string script, CancellationToken cancellationToken = default)
         {
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (SqlConnection)connection;
-            using var command = new SqlCommand(script, sqlConnection);
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
+            using var command = new MySqlCommand(script, connection);
             command.CommandType = CommandType.Text;
             command.CommandTimeout = _options.CommandTimeoutSeconds;
 
@@ -88,7 +70,7 @@ namespace ENC.API.Data.Initialization
                 {
                     return default!;
                 }
-                return (T)result;
+                return (T)Convert.ChangeType(result, typeof(T));
             }
             catch (Exception ex)
             {
@@ -99,14 +81,18 @@ namespace ENC.API.Data.Initialization
 
         public async Task<bool> CheckDatabaseExistsAsync(string databaseName, CancellationToken cancellationToken = default)
         {
-            // Use master database connection to check if database exists
             var sanitizedName = SanitizeDatabaseName(databaseName);
-            var script = $"SELECT DB_ID('{sanitizedName}')";
-            
+
+            using var connection = (MySqlConnection)await _connectionFactory.CreateServerConnectionAsync(cancellationToken);
+            using var command = new MySqlCommand(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = @DatabaseName",
+                connection);
+            command.Parameters.AddWithValue("@DatabaseName", sanitizedName);
+
             try
             {
-                var result = await ExecuteScalarAsync<int?>(script, cancellationToken);
-                return result.HasValue;
+                var result = await command.ExecuteScalarAsync(cancellationToken);
+                return result != null && result != DBNull.Value && Convert.ToInt32(result) > 0;
             }
             catch (Exception ex)
             {
@@ -118,13 +104,18 @@ namespace ENC.API.Data.Initialization
         public async Task CreateDatabaseAsync(string databaseName, CancellationToken cancellationToken = default)
         {
             var sanitizedName = SanitizeDatabaseName(databaseName);
-            var script = $"CREATE DATABASE [{sanitizedName}]";
-            
+            var script = $"CREATE DATABASE IF NOT EXISTS `{sanitizedName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
+
             _logger.LogInformation("Creating database: {DatabaseName}", sanitizedName);
-            
+
             try
             {
-                await ExecuteScriptAsync(script, cancellationToken);
+                using var connection = (MySqlConnection)await _connectionFactory.CreateServerConnectionAsync(cancellationToken);
+                using var command = new MySqlCommand(script, connection)
+                {
+                    CommandTimeout = 60
+                };
+                await command.ExecuteNonQueryAsync(cancellationToken);
                 _logger.LogInformation("Database created successfully: {DatabaseName}", sanitizedName);
             }
             catch (Exception ex)
@@ -137,14 +128,20 @@ namespace ENC.API.Data.Initialization
         public async Task AcquireLockAsync(string lockName, CancellationToken cancellationToken = default)
         {
             var sanitizedLock = SanitizeLockName(lockName);
-            var script = $"EXEC sp_getapplock @Resource = N'{sanitizedLock}', @LockMode = 'Exclusive', @LockTimeout = {_options.LockTimeoutSeconds * 1000}";
-            
+            var timeoutSeconds = Math.Max(_options.LockTimeoutSeconds, 1);
+
             _logger.LogDebug("Acquiring application lock: {LockName}", sanitizedLock);
-            
+
             try
             {
-                var result = await ExecuteScalarAsync<int>(script, cancellationToken);
-                if (result < 0)
+                using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
+                using var command = new MySqlCommand("SELECT GET_LOCK(@LockName, @Timeout)", connection);
+                command.Parameters.AddWithValue("@LockName", sanitizedLock);
+                command.Parameters.AddWithValue("@Timeout", timeoutSeconds);
+                command.CommandTimeout = timeoutSeconds + 15;
+
+                var result = await command.ExecuteScalarAsync(cancellationToken);
+                if (result == null || result == DBNull.Value || Convert.ToInt32(result) != 1)
                 {
                     throw new TimeoutException($"Failed to acquire lock '{sanitizedLock}' within timeout");
                 }
@@ -160,50 +157,21 @@ namespace ENC.API.Data.Initialization
         public async Task ReleaseLockAsync(string lockName, CancellationToken cancellationToken = default)
         {
             var sanitizedLock = SanitizeLockName(lockName);
-            var script = $"EXEC sp_releaseapplock @Resource = N'{sanitizedLock}'";
-            
+
             _logger.LogDebug("Releasing application lock: {LockName}", sanitizedLock);
-            
+
             try
             {
-                await ExecuteScriptAsync(script, cancellationToken);
+                using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
+                using var command = new MySqlCommand("SELECT RELEASE_LOCK(@LockName)", connection);
+                command.Parameters.AddWithValue("@LockName", sanitizedLock);
+                await command.ExecuteScalarAsync(cancellationToken);
                 _logger.LogDebug("Application lock released: {LockName}", sanitizedLock);
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to release lock {LockName}: {Error}", sanitizedLock, ex.Message);
             }
-        }
-
-        private static List<string> SplitScriptByGo(string script)
-        {
-            var batches = new List<string>();
-            var lines = script.Split(new[] { '\r', '\n' }, StringSplitOptions.None);
-            var currentBatch = new List<string>();
-
-            foreach (var line in lines)
-            {
-                var trimmed = line.Trim();
-                if (string.Equals(trimmed, "GO", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (currentBatch.Count > 0)
-                    {
-                        batches.Add(string.Join("\n", currentBatch));
-                        currentBatch.Clear();
-                    }
-                }
-                else
-                {
-                    currentBatch.Add(line);
-                }
-            }
-
-            if (currentBatch.Count > 0)
-            {
-                batches.Add(string.Join("\n", currentBatch));
-            }
-
-            return batches;
         }
 
         private static string SanitizeDatabaseName(string name)
