@@ -23,4 +23,4 @@ BEGIN
         (`UnitName`, `UnitSymbol`, `Description`, `IsActive`, `CreatedByUserID`, `ModifiedByUserID`, `CreatedDate`, `ModifiedDate`)
     VALUES (TRIM(p_UnitName), TRIM(p_UnitSymbol), p_Description, p_IsActive, p_UserID, p_UserID, NOW(6), NOW(6));
     SELECT CAST(LAST_INSERT_ID() AS SIGNED) AS `UnitID`, 'Unit created successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

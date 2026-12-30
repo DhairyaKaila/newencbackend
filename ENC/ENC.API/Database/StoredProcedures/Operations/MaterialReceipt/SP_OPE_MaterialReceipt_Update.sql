@@ -80,4 +80,4 @@ BEGIN
     END IF;
     SELECT 1 AS `Success`, 'Material receipt updated successfully.' AS `Message`, `ReceiptID`, `Amount`
     FROM `OPE_MaterialReceipt` WHERE `ReceiptID` = p_ReceiptID AND `SiteID` = p_SiteID AND `CreatedByUserID` = p_UserID;
-END
+END;

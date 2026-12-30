@@ -54,4 +54,4 @@ BEGIN
     );
 
     SELECT CAST(LAST_INSERT_ID() AS SIGNED) AS `UserID`, 'User registered successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

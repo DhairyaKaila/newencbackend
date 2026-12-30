@@ -4,6 +4,7 @@ using MySqlConnector;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ENC.API.Configurations;
+using ENC.API.Data;
 using ENC.API.Interfaces.Data;
 
 namespace ENC.API.Data.Initialization
@@ -150,15 +151,18 @@ namespace ENC.API.Data.Initialization
                 var fileName = Path.GetFileName(file);
 
                 using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
-                using var command = new MySqlCommand(content, connection)
-                {
-                    CommandType = CommandType.Text,
-                    CommandTimeout = 120
-                };
 
                 try
                 {
-                    await command.ExecuteNonQueryAsync(cancellationToken);
+                    foreach (var statement in SqlScriptSplitter.Split(content))
+                    {
+                        using var command = new MySqlCommand(statement, connection)
+                        {
+                            CommandType = CommandType.Text,
+                            CommandTimeout = 120
+                        };
+                        await command.ExecuteNonQueryAsync(cancellationToken);
+                    }
                     _logger.LogDebug("Successfully deployed triggers from: {FileName}", fileName);
                 }
                 catch (Exception ex)
@@ -227,17 +231,22 @@ namespace ENC.API.Data.Initialization
 
             _logger.LogDebug("Deploying stored procedure from: {FileName}", fileName);
 
-            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
+            // Each file contains DROP PROCEDURE IF EXISTS + CREATE PROCEDURE.
+            // Statements are split and executed individually so BEGIN...END bodies
+            // (which contain semicolons) stay intact.
+            var statements = SqlScriptSplitter.Split(content);
 
-            // Each file contains DROP PROCEDURE IF EXISTS + CREATE PROCEDURE,
-            // executed as a single multi-statement command (no GO separators in MySQL).
-            using var command = new MySqlCommand(content, connection);
-            command.CommandType = CommandType.Text;
-            command.CommandTimeout = 120;
+            using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
 
             try
             {
-                await command.ExecuteNonQueryAsync(cancellationToken);
+                foreach (var statement in statements)
+                {
+                    using var command = new MySqlCommand(statement, connection);
+                    command.CommandType = CommandType.Text;
+                    command.CommandTimeout = 120;
+                    await command.ExecuteNonQueryAsync(cancellationToken);
+                }
             }
             catch (Exception ex)
             {

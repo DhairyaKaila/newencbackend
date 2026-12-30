@@ -20,4 +20,4 @@ BEGIN
         (`MaterialName`, `Description`, `Category`, `IsActive`, `CreatedByUserID`, `ModifiedByUserID`, `CreatedDate`, `ModifiedDate`)
     VALUES (TRIM(p_MaterialName), p_Remark, p_Category, p_IsActive, p_UserID, p_UserID, NOW(6), NOW(6));
     SELECT CAST(LAST_INSERT_ID() AS SIGNED) AS `MaterialID`, 'Material created successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

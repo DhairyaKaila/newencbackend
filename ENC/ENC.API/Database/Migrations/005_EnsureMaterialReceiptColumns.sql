@@ -59,7 +59,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'OPE_MaterialReceipt' AND COLUMN_NAME = 'ModifiedDate') THEN
         ALTER TABLE `OPE_MaterialReceipt` ADD COLUMN `ModifiedDate` DATETIME(6) NULL DEFAULT CURRENT_TIMESTAMP(6);
     END IF;
-END
+END;
 
 CALL `_migration_005_receipt_columns`();
 DROP PROCEDURE `_migration_005_receipt_columns`;

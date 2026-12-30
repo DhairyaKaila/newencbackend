@@ -57,4 +57,4 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50010|Site not found or access denied.';
     END IF;
     SELECT p_SiteID AS `SiteID`, 'Site updated successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

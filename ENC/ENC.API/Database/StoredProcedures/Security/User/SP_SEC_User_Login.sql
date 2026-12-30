@@ -21,4 +21,4 @@ BEGIN
             OR `Mobile` = p_LoginIdentifier
         )
         AND `IsActive` = 1;
-END
+END;

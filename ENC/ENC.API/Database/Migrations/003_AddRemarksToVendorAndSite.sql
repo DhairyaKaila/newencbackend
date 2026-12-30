@@ -25,7 +25,7 @@ BEGIN
         ALTER TABLE `MST_ConstructionSite`
             ADD COLUMN `Remarks` VARCHAR(4000) NULL;
     END IF;
-END
+END;
 
 CALL `_migration_003_remarks`();
 DROP PROCEDURE `_migration_003_remarks`;

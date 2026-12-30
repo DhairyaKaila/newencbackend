@@ -108,17 +108,22 @@ namespace ENC.API.Data.Initialization
             var script = await File.ReadAllTextAsync(_baselineSchemaPath, cancellationToken);
 
             using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            using var command = new MySqlCommand(script, connection)
-            {
-                CommandType = CommandType.Text,
-                CommandTimeout = 300
-            };
 
             _logger.LogInformation("Executing baseline schema script");
 
             try
             {
-                await command.ExecuteNonQueryAsync(cancellationToken);
+                // Split into individual statements so trigger/procedure bodies
+                // (which contain semicolons) are preserved intact.
+                foreach (var statement in SqlScriptSplitter.Split(script))
+                {
+                    using var command = new MySqlCommand(statement, connection)
+                    {
+                        CommandType = CommandType.Text,
+                        CommandTimeout = 300
+                    };
+                    await command.ExecuteNonQueryAsync(cancellationToken);
+                }
             }
             catch (Exception ex)
             {

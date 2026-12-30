@@ -85,4 +85,4 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50024|Vendor not found or access denied.';
     END IF;
     SELECT p_VendorID AS `VendorID`, 'Vendor updated successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

@@ -51,4 +51,4 @@ BEGIN
       AND (p_StartDate IS NULL OR R.`ChallanDate` IS NULL OR R.`ChallanDate` >= p_StartDate)
       AND (p_EndDate IS NULL OR R.`ChallanDate` IS NULL OR R.`ChallanDate` <= p_EndDate)
     ORDER BY R.`MaterialID`, R.`UnitID`, R.`ReceiptID`;
-END
+END;

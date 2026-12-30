@@ -29,4 +29,4 @@ BEGIN
 
     COMMIT;
     SELECT p_VendorID AS `VendorID`, 'Vendor deleted successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

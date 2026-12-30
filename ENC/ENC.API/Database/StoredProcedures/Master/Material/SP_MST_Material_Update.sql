@@ -25,4 +25,4 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50004|Material not found or access denied.';
     END IF;
     SELECT p_MaterialID AS `MaterialID`, 'Material updated successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

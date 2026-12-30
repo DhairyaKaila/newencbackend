@@ -28,4 +28,4 @@ BEGIN
 
     COMMIT;
     SELECT p_UnitID AS `UnitID`, 'Unit deleted successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

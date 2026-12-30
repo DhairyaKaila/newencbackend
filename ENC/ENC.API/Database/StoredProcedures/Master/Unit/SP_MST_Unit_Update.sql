@@ -28,4 +28,4 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50005|Unit not found or access denied.';
     END IF;
     SELECT p_UnitID AS `UnitID`, 'Unit updated successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

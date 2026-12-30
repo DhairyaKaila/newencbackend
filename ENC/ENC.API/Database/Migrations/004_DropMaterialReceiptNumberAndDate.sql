@@ -43,7 +43,7 @@ BEGIN
     ) THEN
         ALTER TABLE `OPE_MaterialReceipt` DROP COLUMN `ReceiptDate`;
     END IF;
-END
+END;
 
 CALL `_migration_004_drop_receipt_fields`();
 DROP PROCEDURE `_migration_004_drop_receipt_fields`;

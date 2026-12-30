@@ -17,4 +17,4 @@ BEGIN
     WHERE `CreatedByUserID` = p_UserID
     ORDER BY `CreatedDate` DESC, `MaterialID` DESC
     LIMIT v_Offset, 5;
-END
+END;

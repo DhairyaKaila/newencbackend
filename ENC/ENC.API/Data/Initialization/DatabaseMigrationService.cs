@@ -5,6 +5,7 @@ using MySqlConnector;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ENC.API.Configurations;
+using ENC.API.Data;
 using ENC.API.Interfaces.Data;
 
 namespace ENC.API.Data.Initialization
@@ -169,11 +170,20 @@ namespace ENC.API.Data.Initialization
 
                 var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
-                // Execute migration script (DDL statements auto-commit in MySQL)
-                using (var cmd = new MySqlCommand(script, connection))
+                // Split into individual statements (CREATE PROCEDURE / CALL / DROP PROCEDURE
+                // etc.) and execute each separately. DDL auto-commits in MySQL, so a partial
+                // failure is safe to retry: the scripts are idempotent and the migration is
+                // only recorded after every statement succeeds.
+                var statements = SqlScriptSplitter.Split(script);
+                _logger.LogDebug("Migration {MigrationName} split into {Count} statements", migrationName, statements.Count);
+
+                foreach (var statement in statements)
                 {
-                    cmd.CommandType = CommandType.Text;
-                    cmd.CommandTimeout = 300;
+                    using var cmd = new MySqlCommand(statement, connection)
+                    {
+                        CommandType = CommandType.Text,
+                        CommandTimeout = 300
+                    };
                     await cmd.ExecuteNonQueryAsync(cancellationToken);
                 }
 

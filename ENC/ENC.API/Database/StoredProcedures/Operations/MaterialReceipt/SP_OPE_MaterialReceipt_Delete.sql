@@ -16,4 +16,4 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '50014|Receipt not found or access denied.';
     END IF;
     SELECT p_ReceiptID AS `ReceiptID`, 'Material receipt deleted successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

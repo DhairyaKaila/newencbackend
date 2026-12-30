@@ -22,4 +22,4 @@ BEGIN
     LEFT JOIN `OPE_MaterialReceipt` R ON R.`SiteID` = S.`SiteID`
     WHERE S.`SiteID` = p_SiteID
     GROUP BY S.`SiteID`, S.`SiteName`;
-END
+END;

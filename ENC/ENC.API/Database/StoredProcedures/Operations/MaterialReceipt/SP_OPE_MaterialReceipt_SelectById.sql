@@ -21,4 +21,4 @@ BEGIN
     INNER JOIN `MST_Material` M ON R.`MaterialID` = M.`MaterialID`
     INNER JOIN `MST_Unit` U ON R.`UnitID` = U.`UnitID`
     WHERE R.`ReceiptID` = p_ReceiptID AND R.`CreatedByUserID` = p_UserID AND S.`CreatedByUserID` = p_UserID;
-END
+END;

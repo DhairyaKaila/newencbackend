@@ -31,15 +31,21 @@ namespace ENC.API.Data.Initialization
             }
 
             using var connection = (MySqlConnection)await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            using var command = new MySqlCommand(script, connection);
-            command.CommandType = CommandType.Text;
-            command.CommandTimeout = _options.CommandTimeoutSeconds;
 
-            _logger.LogDebug("Executing SQL script ({Length} chars)", script.Length);
+            var statements = SqlScriptSplitter.Split(script);
+            _logger.LogDebug("Executing SQL script ({Count} statements)", statements.Count);
 
             try
             {
-                await command.ExecuteNonQueryAsync(cancellationToken);
+                foreach (var statement in statements)
+                {
+                    using var command = new MySqlCommand(statement, connection)
+                    {
+                        CommandType = CommandType.Text,
+                        CommandTimeout = _options.CommandTimeoutSeconds
+                    };
+                    await command.ExecuteNonQueryAsync(cancellationToken);
+                }
                 _logger.LogDebug("SQL script executed successfully");
             }
             catch (Exception ex)

@@ -64,4 +64,4 @@ BEGIN
     SET v_ReceiptID = LAST_INSERT_ID();
     SELECT 1 AS `Success`, 'Material receipt created successfully.' AS `Message`, `ReceiptID`, `Amount`
     FROM `OPE_MaterialReceipt` WHERE `ReceiptID` = v_ReceiptID AND `SiteID` = p_SiteID AND `CreatedByUserID` = p_UserID;
-END
+END;

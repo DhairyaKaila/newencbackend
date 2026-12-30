@@ -40,4 +40,4 @@ BEGIN
            OR LOCATE(p_SearchText, R.`ReceivedByPerson`) > 0)
     ORDER BY R.`CreatedDate` DESC, R.`ReceiptID` DESC
     LIMIT v_Offset, 5;
-END
+END;

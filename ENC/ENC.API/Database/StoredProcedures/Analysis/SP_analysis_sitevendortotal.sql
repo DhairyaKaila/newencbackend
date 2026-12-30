@@ -56,4 +56,4 @@ BEGIN
           AND (p_EndDate IS NULL OR R.`ChallanDate` IS NULL OR R.`ChallanDate` <= p_EndDate)
         GROUP BY V.`VendorID`, V.`VendorName`
     ) AS T;
-END
+END;

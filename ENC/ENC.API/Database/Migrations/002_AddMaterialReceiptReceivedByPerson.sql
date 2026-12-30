@@ -14,7 +14,7 @@ BEGIN
         ALTER TABLE `OPE_MaterialReceipt`
             ADD COLUMN `ReceivedByPerson` VARCHAR(100) NULL AFTER `Amount`;
     END IF;
-END
+END;
 
 CALL `_migration_002_receivedbyperson`();
 DROP PROCEDURE `_migration_002_receivedbyperson`;

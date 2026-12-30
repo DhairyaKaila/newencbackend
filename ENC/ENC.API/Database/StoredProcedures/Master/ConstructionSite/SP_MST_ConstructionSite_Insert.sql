@@ -46,4 +46,4 @@ BEGIN
     (`SiteName`, `Address`, `City`, `State`, `Pincode`, `ContactPerson`, `ContactNumber`, `IsActive`, `Remarks`, `CreatedByUserID`, `ModifiedByUserID`, `CreatedDate`, `ModifiedDate`)
     VALUES (TRIM(p_SiteName), TRIM(p_Address), TRIM(p_City), TRIM(p_State), TRIM(p_Pincode), TRIM(p_ContactPerson), TRIM(p_ContactNumber), p_IsActive, p_Remarks, p_UserID, p_UserID, NOW(6), NOW(6));
     SELECT CAST(LAST_INSERT_ID() AS SIGNED) AS `SiteID`, 'Site created successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

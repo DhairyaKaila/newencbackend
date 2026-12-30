@@ -27,4 +27,4 @@ BEGIN
 
     COMMIT;
     SELECT p_SiteID AS `SiteID`, 'Site deleted successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

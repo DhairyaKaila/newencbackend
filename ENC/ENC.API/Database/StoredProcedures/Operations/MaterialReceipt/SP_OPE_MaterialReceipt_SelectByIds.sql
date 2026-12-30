@@ -24,4 +24,4 @@ BEGIN
       AND S.`CreatedByUserID` = p_UserID
       AND FIND_IN_SET(CAST(R.`ReceiptID` AS CHAR) COLLATE utf8mb4_unicode_ci, p_ReceiptIDs COLLATE utf8mb4_unicode_ci) > 0
     ORDER BY R.`CreatedDate` DESC, R.`ReceiptID` DESC;
-END
+END;

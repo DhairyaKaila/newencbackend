@@ -19,4 +19,4 @@ BEGIN
       AND (p_SearchText = '' OR LOCATE(p_SearchText, `SiteName`) > 0)
     ORDER BY `CreatedDate` DESC, `SiteID` DESC
     LIMIT v_Offset, 5;
-END
+END;

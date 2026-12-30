@@ -31,4 +31,4 @@ BEGIN
 
     COMMIT;
     SELECT p_MaterialID AS `MaterialID`, 'Material deleted successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

@@ -69,4 +69,4 @@ BEGIN
     VALUES
         (TRIM(p_VendorName), TRIM(p_ContactPerson), TRIM(p_ContactNumber), TRIM(p_Email), TRIM(p_Address), TRIM(p_City), TRIM(p_State), TRIM(p_Pincode), TRIM(p_GSTNumber), TRIM(p_PANNumber), p_IsActive, p_Remarks, p_UserID, p_UserID, NOW(6), NOW(6));
     SELECT CAST(LAST_INSERT_ID() AS SIGNED) AS `VendorID`, 'Vendor created successfully.' AS `Message`, 1 AS `Success`;
-END
+END;

@@ -16,4 +16,4 @@ BEGIN
     FROM `SEC_User`
     WHERE `Username` = p_Username
         AND `IsActive` = 1;
-END
+END;

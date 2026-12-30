@@ -18,7 +18,7 @@ BEGIN
     ALTER TABLE `MST_ConstructionSite`
         ADD CONSTRAINT `CHK_Site_Pincode`
         CHECK (`Pincode` IS NULL OR (CHAR_LENGTH(`Pincode`) BETWEEN 1 AND 10 AND `Pincode` NOT REGEXP '[^0-9]'));
-END
+END;
 
 CALL `_migration_001_pincode`();
 DROP PROCEDURE `_migration_001_pincode`;

@@ -33,4 +33,4 @@ BEGIN
     WHERE R.`SiteID` = p_SiteID AND R.`CreatedByUserID` = p_UserID AND S.`CreatedByUserID` = p_UserID
     ORDER BY R.`CreatedDate` DESC, R.`ReceiptID` DESC
     LIMIT v_Offset, 5;
-END
+END;
