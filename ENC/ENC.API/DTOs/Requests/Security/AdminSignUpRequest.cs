@@ -24,8 +24,8 @@ namespace ENC.API.DTOs.Requests.Security
         public string Email { get; set; } = string.Empty;
 
         [Required]
-        [StringLength(20, MinimumLength = 10, ErrorMessage = "Mobile number must be between 10 and 20 digits.")]
-        [RegularExpression(@"^\d{10,20}$", ErrorMessage = "Mobile number must contain only digits.")]
+        [StringLength(20, MinimumLength = 10, ErrorMessage = "Mobile number must be at least 10 digits.")]
+        [RegularExpression(@"^\+?\d{10,15}$", ErrorMessage = "Mobile number must contain only digits with an optional + prefix.")]
         public string Mobile { get; set; } = string.Empty;
     }
 }

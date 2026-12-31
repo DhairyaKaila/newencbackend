@@ -50,6 +50,9 @@ namespace ENC.API.Services.Security
             // Hash the password
             var passwordHash = _passwordService.HashPassword(request.Password);
 
+            // Normalize mobile to the last 10 digits (accepts +91..., 91..., or 10-digit)
+            var normalizedMobile = NormalizeMobile(request.Mobile);
+
             // Execute the stored procedure
             int userId;
             try
@@ -59,7 +62,7 @@ namespace ENC.API.Services.Security
                     passwordHash,
                     request.FullName,
                     request.Email,
-                    request.Mobile,
+                    normalizedMobile,
                     cancellationToken);
             }
             catch (InvalidOperationException ex)
@@ -102,7 +105,7 @@ namespace ENC.API.Services.Security
                     Username = request.Username,
                     FullName = request.FullName,
                     Email = request.Email,
-                    Mobile = request.Mobile,
+                    Mobile = normalizedMobile,
                     Role = RoleConstants.Admin,
                     IsActive = true,
                     CreatedDate = DateTime.UtcNow
@@ -114,8 +117,8 @@ namespace ENC.API.Services.Security
         {
             _logger.LogInformation("Admin sign in attempt for identifier: {LoginIdentifier}", request.LoginIdentifier);
 
-            // Get user from stored procedure
-            var user = await _userRepository.LoginAsync(request.LoginIdentifier, cancellationToken);
+            // Get user from stored procedure (normalize phone-like identifiers to last 10 digits)
+            var user = await _userRepository.LoginAsync(NormalizeLoginIdentifier(request.LoginIdentifier), cancellationToken);
 
             if (user == null)
             {
@@ -176,6 +179,31 @@ namespace ENC.API.Services.Security
                     }
                 }
             };
+        }
+
+        /// <summary>
+        /// Normalizes a mobile number to its last 10 digits.
+        /// Accepts "+91XXXXXXXXXX", "91XXXXXXXXXX", "XXXXXXXXXX" etc.
+        /// </summary>
+        private static string NormalizeMobile(string mobile)
+        {
+            var digits = new string(mobile.Where(char.IsDigit).ToArray());
+            return digits.Length > 10 ? digits[^10..] : digits;
+        }
+
+        /// <summary>
+        /// Normalizes a login identifier only when it looks like a phone number
+        /// (digits with an optional leading +). Usernames/emails pass through unchanged.
+        /// </summary>
+        private static string NormalizeLoginIdentifier(string identifier)
+        {
+            var trimmed = identifier.Trim();
+            var digitCount = trimmed.Count(char.IsDigit);
+            if (digitCount >= 10 && trimmed.All(c => char.IsDigit(c) || c == '+'))
+            {
+                return NormalizeMobile(trimmed);
+            }
+            return trimmed;
         }
 
         public async Task<ApiResponse<UserResponse>> GetUserByUsernameAsync(string username, CancellationToken cancellationToken = default)
