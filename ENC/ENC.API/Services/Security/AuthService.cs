@@ -83,6 +83,9 @@ namespace ENC.API.Services.Security
 
             _logger.LogInformation("Admin sign up successful for UserID: {UserId}", userId);
 
+            // Auto-login: issue a JWT so the client can start using the API immediately
+            var accessToken = _jwtTokenService.GenerateToken(userId, request.Username, RoleConstants.Admin);
+
             return new ApiResponse<AdminSignUpResponse>
             {
                 Success = true,
@@ -96,7 +99,10 @@ namespace ENC.API.Services.Security
                     Mobile = normalizedMobile,
                     Role = RoleConstants.Admin,
                     IsActive = true,
-                    CreatedDate = DateTime.UtcNow
+                    CreatedDate = DateTime.UtcNow,
+                    AccessToken = accessToken,
+                    TokenType = "Bearer",
+                    ExpiresIn = 3600
                 }
             };
         }
