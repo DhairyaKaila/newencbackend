@@ -23,7 +23,7 @@ namespace ENC.API.Controllers.Security
         }
 
         /// <summary>
-        /// Register a new Admin user (bootstrap registration only - allowed only when no Admin exists).
+        /// Register a new Admin user.
         /// </summary>
         /// <param name="request">Admin registration details</param>
         /// <returns>Registration result with user information</returns>

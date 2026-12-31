@@ -35,18 +35,6 @@ namespace ENC.API.Services.Security
         {
             _logger.LogInformation("Admin sign up attempt for username: {Username}", request.Username);
 
-            // Check if bootstrap registration is allowed (only if no Admin exists)
-            var adminExists = await _userRepository.AdminExistsAsync(cancellationToken);
-            if (adminExists)
-            {
-                _logger.LogWarning("Admin sign up rejected: Admin account already exists");
-                return new ApiResponse<AdminSignUpResponse>
-                {
-                    Success = false,
-                    Message = "Admin registration is not allowed. An Admin account already exists."
-                };
-            }
-
             // Hash the password
             var passwordHash = _passwordService.HashPassword(request.Password);
 

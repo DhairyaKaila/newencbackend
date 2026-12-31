@@ -112,24 +112,5 @@ namespace ENC.API.Repositories.Security
             return null;
         }
 
-        public async Task<bool> AdminExistsAsync(CancellationToken cancellationToken = default)
-        {
-            using var connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            var sqlConnection = (MySqlConnection)connection;
-
-            const string query = @"
-                SELECT CASE WHEN EXISTS (
-                    SELECT 1 FROM SEC_User WHERE Role = 'Admin' AND IsActive = 1
-                ) THEN 1 ELSE 0 END";
-
-            using var command = new MySqlCommand(query, sqlConnection)
-            {
-                CommandType = CommandType.Text,
-                CommandTimeout = 10
-            };
-
-            var result = await command.ExecuteScalarAsync(cancellationToken);
-            return result != null && result != DBNull.Value && Convert.ToInt32(result) > 0;
-        }
     }
 }
